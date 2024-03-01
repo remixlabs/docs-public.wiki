@@ -74,7 +74,7 @@
  - [result](mix-stdlib-result)
  - [secrets](mix-stdlib-secrets)
  - [set](mix-stdlib-set)
- - [Standatd library - slateComponent](mix-stdlib-slateComponent)
+ - [slateComponent](mix-stdlib-slateComponent)
  - [slateDef](mix-stdlib-slateDef)
  - [slateDyn](mix-stdlib-slateDyn)
  - [slateGen](mix-stdlib-slateGen)
