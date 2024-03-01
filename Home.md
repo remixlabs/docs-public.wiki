@@ -16,7 +16,7 @@ At a high level, the basic flow of app design and use in the platform is:
 
 1. Apps are created or composed in the _builder_, which provides a visual environment for editing a set of underlying app definition data structures (essentially a node graph with nodes representing computation, visual output, and hooks for input/output actions, etc.).
 
-2. The builder generates, from these data structures, _code_ in the custom [Mix language](mix-Home).
+2. The builder generates, from these data structures, _code_ in the custom [Mix language](The-Mix-Language).
 
 3. The Mix code is _compiled_ into a custom bytecode ("QCode"). The builder's data structures, Mix code, and the compiled bytecode are all stored in the platform's database, but only the bytecode represents the "program" that will be run.
 
