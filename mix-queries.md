@@ -1,0 +1,126 @@
+# Support for queries #
+
+There are two forms of queries:
+ - **Mix queries**, which are Mix expressions of the form `<source> |> <processor> |> <processor> |> ... |> <processor>`. They generally work for all kinds of sources and for all kinds of processors that are well-typed. For certain forms of expressions, the compiler can recognize that a query is being constructed, and can transform the Mix code to a db-level query (for fast execution)
+ - **String queries**, which are strings directly passed to the database for execution. This covers more features of the underlying db, but these queries are generally more difficult to construct, and are database-dependent.
+
+## Mix queries
+
+**You need to import the `db` module!**
+
+### Sources
+
+Sources are:
+ - `db.head()`: the head revision of the default database `main`, which only includes the latest version of any record
+ - `db.all()`: all records of the default database `main`, including old versions of the records
+ - `query(dbname, q)`: a string query `q` sent to the database `dbname`. For AMP-backed databases, this only selects the head revision of the data. The empty string does not filter anything, so `head = query("main","")`. String queries can be the source part of a Mix query.
+
+### Processors
+
+Typically, processors consist of filters and projections, but can also include any other code. Remember, that we can only accelerate certain processors by generating a fast db query. If a processing pipeline contains parts that cannot be accelerated, the acceleration stops at the first pipeline element that is unsupported (and the rest of the pipeline is executed by evaluating it for every record). There are also partially supported elements - in this case, only some aspects can be used for acceleration, but because some postprocessing is needed, no further pipeline elements can be sped up.
+
+For example,
+```
+db.head() |> db.filter(.name == "John") |> db.sort(.age) |> db.map(.dateOfBirth)
+````
+can pass the `.name == "John"` filter to the database to quickly get all the records matching it. The rest of the pipeline cannot be executed by the AMP db, and instead the data is loaded into the Mix session, and the sorting and projection is done in Mix.
+
+Another example:
+```
+db.head() |> db.filter(.name == "John" && .age > 18) |> db.filter(.group == "mixers")
+```
+Here, the `age` filter is unsupported but the filtering of `name` can actually be accelerated. Because the first filter contains partially unsupported conditions, the second filter is not accelerated, although this type of filtering is generally supported.
+
+### Accelerated processors
+
+What we can currently accelerate for AMP databases:
+ - filters using `==` on strings, booleans, and `null`, using the form `.field == <literal>`
+ - filters combined with AND (`&&`) and OR (`||`), and in some cases NOT (`not`)
+ - filters using LIKE (`string.like` or `string.rlike`) when the pattern is a literal string not starting with a wildcard (e.g. `select(string.like(.field, "prefix%"))`). The filter is only partially accelerated when there is a second wildcard
+
+The filters can only use the fields on the first level of nesting (when there are inner records).
+
+There is no support for projections yet.
+
+### Dynamic acceleration
+
+The decision whether an expression can be accelerated is made at runtime. Although the compiler scans the source code for expressions that could be rewritten to fast db queries, it doesn't decide yet whether to actually do so. In other words, the compiler always generates code for both cases - a generator for the db query, and some fallback code if the query wouldn't be right. First at runtime, AMP figures out what to do.
+
+This method has one big advantage: you can write functions that return queries. For example:
+
+```
+def queryNameIs = ((name, q) -> q |> db.filter(.name == name))
+```
+
+Now, you can include this function in your query processor, like
+
+```
+head |> queryNameIs("John")
+```
+
+and this is accelerated in the same way as if you put the `db.filter` expression there directly.
+
+### Debugging acceleration
+
+`amp` outputs some debug lines when started with flags 8 (i.e. `bin/amp --flags=8`).
+
+## The query language of the AMP database
+
+The syntax has some similarity to Mix, but is not a subset. It is a `|`-delimited pipeline (i.e. we use `|` instead of `|>`), and without source, e.g.
+```
+query(null, "name == John | hobbies contains \"Cooking\" | { name, age }")
+```
+
+Filters and projections (in `{...}`) can come in any order, but it is recommended to filter first and project later. As for Mix queries, there is a record-by-record style of execution, and the db engine falls back to it when there is no fast path.
+
+See https://github.com/remixlabs/mix-rs/wiki/MixQuery-%E2%80%90-writing-queries for an overview.
+
+### Filters
+
+ - Comparisons of the form `field == literal`, which run at full speed for strings, booleans, and `null`. Note that the syntax parses quoted strings on the left-hand side as field names like unquoted strings (i.e. `"name" == John` is like `name == John`), and unquoted strings on the right-hand side are recognized as strings.
+ - Comparisons with `!=` also work, as well as the usual inequalities (`<`, `<=`, `>`, `>=`). Other than `==` and `!=`, comparisons are not indexed -- queries with *only* these comparisons will be quite slow.
+ - logic with `&&` (or `and`), `||` (or `or`), `!` (or `not`) is also supported
+ - Prefix search: `field like "prefix"`
+ - List member search: `field contains literal`
+ - Search member list: `field in [match1, match2, ...]`
+ - Field is present with any value (including `null`): `field exists`
+ - Restrict the history: `after "<hash>"`
+
+Note that there are a couple of keywords (including `true`, `false`, `null`, and the operators above), and quotes need to be used when the field name or string literal conflicts with one of the keywords.
+
+### Projections
+
+ - Simple projections like `{ name }`, but you can also precede the field name with a dot: `{ .name }`. Quoted names are allowed, too, but quoted strings must use the `."a name"` dot syntax.
+ - Projections can rename fields: `{ newName : name }`
+ - Deep projections: like `{ gname: .group.name }` (the group field value can either be a map or a ref)
+ - Copy all fields: `{ * }`
+ - All fields, recursively expanding all refs: `{ ** }`
+ - Remove a field from the copy with `-`: `{ *, -age }`
+ - Create a sub record: `{ name, group: { name: gname }}`
+ - Follow a reference explicitly with `+`: `{name, gname: (+group).name}` (works like a regular deep projection, in the case where the group field is a plain string ID, not a ref. A ref looks like `"{ref}123"`; if you had `{"group": "123"}` you could use the plus form.)
+ - Recursively expand a specific field: `{ ++nodes }` (Expands the `nodes` field if it is a ref or list of refs, then recursively does the same on the child records. All other fields are treated like `{*}`.)
+
+Parentheses are allowed in both filters and projections.
+
+### Special functions
+
+A few special functions are defined:
+
+- `group("<field>")` groups and orders query results by the field given.
+- `count()` reduces the results to a single record holding a count. If it follows a grouping action, each group is counted separately, and the result records include the field(s) grouped on. Eg:
+
+```
+> out cell q = db.query(null, "entity == person | group(\"role\") | group(\"title\") | count()")
+q = [{"role": "peon", "title": "Underling", count: 25}, {"role": "supervisor", "title": "CEO", "count": 1}, {"role": "supervisor", "title": "Manager", "count": 5}]
+```
+
+## Connection objects
+
+The first parameter of the `query` function is the connection object. This should be `null` for selecting the default database `main`. Other values include:
+ - `{"type":"rmx", "db", "dbname"}`: queries the eleven db `dbname`
+ - `{"type":"sfdc", "url": "<url>"}`: queries a Salesforce DB at the given URL. The connection object may need more entries for authentication.
+
+Example:
+```
+query({"type":"rmx", "db":"my-inmem-db"}, "name == \"John\"")
+```
