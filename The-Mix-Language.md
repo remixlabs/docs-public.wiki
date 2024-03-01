@@ -1,6 +1,4 @@
-# The Mix Language
-
-## Overview pages
+# Overview pages
 
  - [Getting started](mix-gettingstarted)
  - [Syntax Overview](mix-syntax)
@@ -28,7 +26,7 @@
  - [Directives](mix-directives)
  - [Style Guide](mix-styleguide)
 
- ## Standard library
+ # Standard library
 
  - [Core stdlib](mix-stdlib)
  - [agent](mix-stdlib-agent)
