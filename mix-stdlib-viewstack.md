@@ -58,6 +58,9 @@ module viewstack
   def errorMessages : embeddedView -> data*                // since PR 909
   def logMessages : embeddedView -> data*                  // since PR 909
 
+  // embedded viewstacks and agents
+  def selfTerminate : appstate -> null   // since PR 1657
+
   // call spreadsheet propagation
   def propagate : appstate -> null   // since PR#799
   def flush : appstate -> null
@@ -328,8 +331,13 @@ let emb = viewstack.embedCompiler( { baseURL: env.baseURL, app: env.app, token: 
 let sid = viewstack.getSessionOfRemote(emb);
 let msg = track.msgCompilerRunPhrases(sid, [ "def pi = 3.14" ]);
 sendRequestToRemote(emb, msg)
+
+## Embedded viewstacks and agents
+```
+  def selfTerminate : appstate -> null   // since PR 1657
 ```
 
+`selfTerminate(appstate)` terminates the current viewstack, which is only allowed for embedded viewstacks that were created by the user, and for local agents running postponed actions.
 
 ## Call spreadsheet propagation
 ```
