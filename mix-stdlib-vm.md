@@ -27,16 +27,7 @@ type config =
     extraEnv : map(data),
     session: string
   }
-type connector =
-  { id: string,
-    config: config,
-    action_prefix: string,
-    libs : mutable(map(compiler.library)),
-    count : mutable(number),
-    output: option(stream(data)),
-    output_sub: option(co.subscription(data)),
-    ffi_sub_opt: option(co.subscription(data))
-  }
+type connector
 type cellMsg =
   { name: string,
     version: string,
@@ -56,10 +47,6 @@ type output =
     org: string,
     workspace: string
     // optionally: _rmx_echo
-  }
-type loadOpts =
-  { shared : bool,
-    autodel : bool   // only if not shared
   }
 
 // Additional VMs - Basics
