@@ -85,6 +85,7 @@
  - [uniqArray](mix-stdlib-uniqArray)
  - [util](mix-stdlib-util)
  - [viewstack](mix-stdlib-viewstack)
+ - [vm](mix-stdlib-vm)
  - [websocket](mix-stdlib-websocket)
  - [wasm](mix-stdlib-wasm)
  - [xml](mix-stdlib-xml)
