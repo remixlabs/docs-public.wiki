@@ -65,7 +65,9 @@ call(descriptor, opts, param)
 Here, `opts` is a map with options (often empty, `{}`). The `param` is the single parameter the agent needs as input (often a map with a couple of fields).
 
 Options:
- - `enforceSessionIsolation`: if set to `true`, the agent is always executed in its own session. By default, local agents are tried to be executed in the same session as the caller (for speed), which is not as isolated as a separate session. Note that there are also other reasons to use a separated session (e.g. persistency, or running as a different user).
+ - `enforceSessionIsolation`: if set to `true`, the agent is always executed in its own session. By default, local agents are tried to be executed in the same session as the caller (for speed), which is not as isolated as a separate session. Note that there are also other reasons to use a separated session (e.g. persistency, or running as a different user). As we can nowadays also spawn additional browser-based sessions, there is no guarantee that the session is created on the server.
+ - `enforceServerExecution` (since PR1657): if set to `true`, the agent is forced to run in amp. This also means that it is running in its own session, but it is advised to also specify `enforceSessionIsolation` as older versions of the stdlib do not know about this option.
+ - `onceKey` (since PR1657): if set to `some("stringkey")`, the result of the agent invocation is cached (per agent name and `"stringkey"`). For example, if the key is set to the `_rmx_id` of an agent that displays a record of the DB, the card isn't recomputed if called later with the same key, and instead the cached version is taken. This feature is only available for local agents.
 
 ## Examples
 
