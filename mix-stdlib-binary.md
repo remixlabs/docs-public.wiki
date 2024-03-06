@@ -2,7 +2,7 @@
 
 ```
 module binary
-  def empty : binary
+  def empty : binary   // since PR 1657
   def length : binary -> number 
   def sub : number -> number -> binary -> binary
     // sub(startByte, endByte, b)
