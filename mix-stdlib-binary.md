@@ -2,6 +2,7 @@
 
 ```
 module binary
+  def empty : binary
   def length : binary -> number 
   def sub : number -> number -> binary -> binary
     // sub(startByte, endByte, b)
