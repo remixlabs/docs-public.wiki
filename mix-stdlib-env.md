@@ -4,9 +4,21 @@
 module env
   // Type for platform_version
   type version_t = { remix:string, abi_major:number, abi_minor:number, compiler:string, amp:string, turntable:string, groovebox:string, mixswift:string, compiler_available:bool, stdlib_id:string }
-  
+
+  // Type for hostEnvironment (defined in stdlib.mix)
+  case builderEnvironment          // Amp/builder REPL
+  case serverEnvironment           // Amp/not builder REPL
+  case webEnvironment              // client VM/groovebox JS
+  case widgetEnvironment           // mixrun/libmixrun
+  case agentServerEnvironment      // mixrun/mixer for agent server
+  case unsetEnvironment            // environment didn't pass a value
+  case unhandledEnvironment(string) // environment passed a value we don't understand (a newer runtime, possibly)
+  type hostEnvironment_t =
+    builderEnvironment | serverEnvironment | webEnvironment | widgetEnvironment | agentServerEnvironment | unsetEnvironment | unhandledEnvironment(string)
+
   // Variables
   def platform_version : version_t
+  def hostEnvironment : hostEnvironment_t
   def org : string
   def workspace : string
   def user : string
@@ -29,6 +41,8 @@ module env
   def backendBaseURL : string
   def localBackendBaseURL : string
   def frontendBaseURL : string
+  def agentBaseURL : string
+  def localAgentBaseURL : string
 
   // URL construction
   def runtimeURL : string -> string -> string -> data -> string
@@ -37,6 +51,7 @@ module env
   def agentURL : string -> string -> string -> string
   def persistentAgentURL : string -> string -> string -> string
   def authRedirectURL : string -> string -> string -> string
+  def cloudAgentBaseURLFor : string -> string -> string
 
   // Client properties
   def clientVars : null -> map(data)
