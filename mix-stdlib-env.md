@@ -72,6 +72,7 @@ The `env` module gives you easy access to a couple of environment variables, and
 ## Variables
 ```
   def platform_version : version_t
+  def hostEnvironment : hostEnvironment_t
   def org : string
   def workspace : string
   def user : string
@@ -89,6 +90,8 @@ The `env` module gives you easy access to a couple of environment variables, and
 ```
 
 `platform_version` provides version information about where the Mix code being executed _is running_. Note that the runtime platform may not be the same as the _compilation_ platform.
+
+`hostEnvironment` describes the current runtime, e.g., `builderEnvironment`, `widgetEnvironment`, etc.
 
 `get(name)` returns the value of the variable `name` and fails if this variable does not exist.
 
@@ -109,6 +112,8 @@ The `env` module gives you easy access to a couple of environment variables, and
   def backendBaseURL : string
   def localBackendBaseURL : string
   def frontendBaseURL : string
+  def agentBaseURL : string
+  def localAgentBaseURL : string
 
   def runtimeURL : string -> string -> string -> data -> string
   def previewURL : string -> string -> string -> data -> string
@@ -116,12 +121,13 @@ The `env` module gives you easy access to a couple of environment variables, and
   def agentURL : string -> string -> string -> string
   def persistentAgentURL : string -> string -> string -> string
   def authRedirectURL : string -> string -> string -> string
+  def cloudAgentBaseURLFor : string -> string -> string
 
 ```
 
-The `backendBaseURL` is the URL prefix for all and backend URLs, eg, `https://remix-dev.remixlabs.com/a`. The `frontendBaseURL` is the base for builder and runtime URLs, eg, `https://remix-dev.remixlabs.com`.  The URL-generating functions take both base URLs as their first two arguments: to generate URLs for the current environment, call them like `env.builderURL(env.backendBaseURL, env.frontendLocalURL, "myapp", "")`.
+The `backendBaseURL` is the URL prefix for all backend URLs, eg, `https://remix-dev.remixlabs.com/a`. The `frontendBaseURL` is the base for builder and runtime URLs, eg, `https://remix-dev.remixlabs.com`.  The URL-generating functions take both base URLs as their first two arguments: to generate URLs for the current environment, call them like `env.builderURL(env.backendBaseURL, env.frontendLocalURL, "myapp", "")`. `agentBaseURL` is the base for agent URLs. This is different for amp backends and the [[cloud agent server|mixer]], but in each case, agent URLs look like `agentBaseURL + "/{app}/agents/{agent}"`.
 
-There is also `localBackendBaseURL` which gives you the HTTP URL of the backend in terms of `localhost`. Note that it is usually not possible to access this port (except in a development environment).
+There is also `localBackendBaseURL` which gives you the HTTP URL of the backend in terms of `localhost`. Note that it is usually not possible to access this port (except in a development environment). There is also a corresponding `localAgentBaseURL`.
 
 `runtimeURL(backendBase, frontendBase, app, screen, params)` constructs the URL for running the given `app` and show the `screen` with `params`. There are a couple of special behaviors:
  - if the backend base URL is non-empty and not the current one, a `base` parameter is added to the URL
@@ -138,6 +144,8 @@ env.runtimeURL(env.backendBaseURL, env.frontendBaseURL, "otherApp", "main", {})
 `builderURL(b, f, app, suffix)` constructs the URL for the entry page to the builder for the given `app`. The `suffix` is an extra path that is inserted into the URL (can be the empty string).
 
 `agentURL(b, app, agent)` constructs the agent URL for the given agent; `persistentAgentURL` does likewise but attaches `?persistent=true` to the URL to get the persistent version. Both append the URL path with `.json` to specify JSON output; to get other output either strip that off or construct the agent URL yourself (`env.backendBaseURL + "/" + app + "/agents/" + agent + ".txt"` for text output, eg).
+
+`cloudAgentBaseURLFor(env, ws)` constructs the cloud agent base URL for a given environment and workspace; e.g., `cloudAgentBaseURLFor("agt-dev", "remix")` returns `"https://agt-dev.remixlabs.com/run-agent/remix"`.
 
 To trigger an auth flow for an auth plugin `myplugin`, where the user is redirected back to some URL `redirect`, you can simply have them open the link `env.authRedirectURL(env.backendBaseURL, "myplugin", redirect)`. A typical redirect might be the current screen with different parameters: `let rd = env.runtimeURL(env.backendBaseURL, env.frontendBaseURL, env.app, "myscreen", params); env.authRedirectURL(env.backendBaseURL, "myplugin", rd)`.
 
@@ -156,9 +164,13 @@ Most of the variables in this module expose settings provided by the runtime via
   def backendBaseURL = e.client_backendBaseURL |> withDefault(e.baseURL)
   def localBackendBaseURL = e.localBackendBaseURL |> withDefault("__empty__")
   def frontendBaseURL = e.client_frontendBaseURL |> withDefault("__empty__")
+  def agentBaseURL = if (hostEnvironment == agentServerEnvironment) (backendBaseURL + "/run-agent/" + workspace) else backendBaseURL
+  def localAgentBaseURL if (hostEnvironment == agentServerEnvironment) (localBackendBaseURL + "/run-agent/" + workspace) else localBackendBaseURL
 ```
 
-**Note that `get_env` is now deprecated. Use `env.get` instead!**
+Note that `baseURL` is usually provided by the runtime environment itself, but the `client_*` variables depend on a particular connected client (a browser session, say). So `baseURL` should be the "standard" public base URL for the backend server, but `client_backendBaseURL` is the address this particular client is using, which may involve proxying, etc.
+
+**Note that `get_env` in user code is now deprecated. Use `env.get` instead!**
 
 ## Client properties
 ```
