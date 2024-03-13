@@ -125,7 +125,7 @@ The `env` module gives you easy access to a couple of environment variables, and
 
 ```
 
-The `backendBaseURL` is the URL prefix for all backend URLs, eg, `https://remix-dev.remixlabs.com/a`. The `frontendBaseURL` is the base for builder and runtime URLs, eg, `https://remix-dev.remixlabs.com`.  The URL-generating functions take both base URLs as their first two arguments: to generate URLs for the current environment, call them like `env.builderURL(env.backendBaseURL, env.frontendLocalURL, "myapp", "")`. `agentBaseURL` is the base for agent URLs. This is different for amp backends and the [[cloud agent server|mixer]], but in each case, agent URLs look like `agentBaseURL + "/{app}/agents/{agent}"`.
+The `backendBaseURL` is the URL prefix for all backend URLs, eg, `https://remix-dev.remixlabs.com/a`. The `frontendBaseURL` is the base for builder and runtime URLs, eg, `https://remix-dev.remixlabs.com`.  The URL-generating functions take both base URLs as their first two arguments: to generate URLs for the current environment, call them like `env.builderURL(env.backendBaseURL, env.frontendLocalURL, "myapp", "")`. `agentBaseURL` is the base for agent URLs. This is different for amp backends and the [[cloud agent server|https://github.com/remixlabs/docs-internal/wiki/mixer]], but in each case, agent URLs look like `agentBaseURL + "/{app}/agents/{agent}"`.
 
 There is also `localBackendBaseURL` which gives you the HTTP URL of the backend in terms of `localhost`. Note that it is usually not possible to access this port (except in a development environment). There is also a corresponding `localAgentBaseURL`.
 
