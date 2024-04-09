@@ -92,3 +92,8 @@ So far have:
  - `_pragma_ { strictTyping:true }`: is the sum of the foregoing pragmas, plus a few stricter typing rules
 
 By default, the `auto*` pragmas are on, and the `strict*` pragmas are off.
+
+### Spreadsheet pragmas
+
+ - `_pragma_ { withCells: false }`: forbids that cells can be added to the current module, which makes the translation a bit more light-weight
+ - `_pragma_ { withCells: true }`: enforces that the spreadsheet machinery is available in the current module (for use in the stdlib only)
