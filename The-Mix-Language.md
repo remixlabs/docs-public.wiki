@@ -33,6 +33,7 @@
  - [array](mix-stdlib-array)
  - [auth](mix-stdlib-auth)
  - [binary](mix-stdlib-binary)
+ - [bitset](mix-stdlib-bitset)
  - [bool](mix-stdlib-bool)
  - [calendar](mix-stdlib-calendar)
  - [circuitarray](mix-stdlib-circuitarray)
