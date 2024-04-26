@@ -2,6 +2,7 @@
 
 ```
 module bitset
+  // since PR 1782
   type t = ...
   def empty : t
   def isEmpty : t -> bool
