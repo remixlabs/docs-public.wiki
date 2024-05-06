@@ -377,6 +377,14 @@ Returns the difference in number of days/months/years/hours/minutes/seconds:
  - `now()` returns the current second as timestamp in the UTC timezone.
  - `localNow()` returns the current second as timestamp in the client timezone (`env.client_timezone`)
 
+To construct a datetime or timestamp from a Unix timestamp (a number of seconds since the epoch), you can do:
+
+```
+calendar.addSeconds(1677871796, calendar.epochDateTime)
+// or
+calendar.addSeconds(1677871796, calendar.epoch)
+```
+
 ## Looping over days
 
 ```
