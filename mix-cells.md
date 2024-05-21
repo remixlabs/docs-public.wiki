@@ -191,6 +191,8 @@ This works also for other types of cells (you can mix them), and also for aliase
 
 `cellSelect` bases upon `cellVersion` internally.
 
+There are also the variants `cellSelectNotNull` and `cellSelectNotUnset`. These work like `cellSelect` only that it is ignored when any of the input cells is taking the value `null` or `unset`.
+
 ## Meta data
 
 (Since PR #138.)
