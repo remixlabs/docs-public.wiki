@@ -136,7 +136,7 @@ You can also use type assertions like
 x2 |> type(color.t) |> color.rgb^
 ```
 
-## Predefined unions
+## Predefined cases and unions
 
 There is already in the stdlib:
 ```
