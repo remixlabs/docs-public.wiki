@@ -146,9 +146,13 @@ type option(T) = some(T) | null
 case ok(S)
 case error(T)
 type result(S, T) = ok(S) | error(T)
+
+case unset
 ```
 
-There is a helper module `option` for dealing with options.
+There is a helper module `option` for dealing with options, and a module `result` for dealing with results.
+
+The value `unset` is an alternative to `null` when a variable or cell needs to be initialized with a value that is distinct from any operating value.
 
 ## Caveats
 
