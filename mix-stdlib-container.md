@@ -88,8 +88,8 @@ The function `pathUpdateAndAugment(path, newValue, c)` is similar to `pathUpdate
 
 Example:
 ```
-pathUpdateAndAugment([ "p", "y" ], "hello", { p: { x: "hi" }, q: [ 99 ] })
-  // returns { p: { x: "hi", y: "hello" }, q: [ 99 ] }
+pathUpdateAndAugment([ "p", "y", "z" ], "hello", { p: { x: "hi" }, q: [ 99 ] })
+  // returns { p: { x: "hi", y: { z: "hello" } }, q: [ 99 ] }
 ```
 
 ## Iterating
