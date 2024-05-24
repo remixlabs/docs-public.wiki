@@ -8,7 +8,8 @@ module container
   def descend : array(word) -> data -> data   // since PR#379
 
   // Update
-  def pathUpdate : array(word) -> data -> data -> data // since PR#769
+  def pathUpdate : array(word) -> data -> data -> data.          // since PR#769
+  def pathUpdateAndAugment : array(word) -> data -> data -> data // since PR1804
 
   // Iterating
   def deepIterPath : (data -> array(word) -> null) -> data -> null  // since PR#478
@@ -62,7 +63,8 @@ def v5 = descend(["b"], null)         // returns undefined
 
 ## Update
 ```
-  def pathUpdate : array(word) -> data -> data -> data // since PR#769
+  def pathUpdate : array(word) -> data -> data -> data.          // since PR#769
+  def pathUpdateAndAugment : array(word) -> data -> data -> data // since PR1804
 ```
 
 The function `pathUpdate(path, newValue, c)` descends into the container `c` following `path` and changes the value there to `newValue`.
@@ -74,12 +76,20 @@ def d = pathUpdate(["a", 1], "hello", c)
   // returns { a: [1, "hello", { b: "a", d: "X" } ], b: { c: [ 3, "4" ] } }
 ```
 
-Note that there is also the built-in `update` notation for the case that the path is statically known:
+Note that there is also the built-in `with` notation for the case that the path is statically known:
 
 ```
 def c = { a: [1, 2, { b: "a", d: "X" } ], b: { c: [ 3, "4" ] } }
-def d = update(c with .a[1] = "hello")
+def d = c with .a[1] = "hello"
   // returns { a: [1, "hello", { b: "a", d: "X" } ], b: { c: [ 3, "4" ] } }
+```
+
+The function `pathUpdateAndAugment(path, newValue, c)` is similar to `pathUpdate`. The difference is that if the path runs into a part of `c` where the object fields and array indices are missing, these fields/indices are added.
+
+Example:
+```
+pathUpdateAndAugment([ "p", "y" ], "hello", { p: { x: "hi" }, q: [ 99 ] })
+  // returns { p: { x: "hi", y: "hello" }, q: [ 99 ] }
 ```
 
 ## Iterating
