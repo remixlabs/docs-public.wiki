@@ -75,7 +75,7 @@ query(null, "name == John | hobbies contains \"Cooking\" | { name, age }")
 
 Filters and projections (in `{...}`) can come in any order, but it is recommended to filter first and project later. As for Mix queries, there is a record-by-record style of execution, and the db engine falls back to it when there is no fast path.
 
-See https://github.com/remixlabs/mix-rs/wiki/MixQuery-%E2%80%90-writing-queries for an overview.
+See https://github.com/remixlabs/docs-internal/wiki/Queries for an overview.
 
 ### Filters
 
