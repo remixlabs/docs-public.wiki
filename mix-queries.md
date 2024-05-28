@@ -1,4 +1,6 @@
-# Support for queries #
+# Support for queries
+
+Remix devs, see also the internal queries page: https://github.com/remixlabs/docs-internal/wiki/Queries.
 
 There are two forms of queries:
  - **Mix queries**, which are Mix expressions of the form `<source> |> <processor> |> <processor> |> ... |> <processor>`. They generally work for all kinds of sources and for all kinds of processors that are well-typed. For certain forms of expressions, the compiler can recognize that a query is being constructed, and can transform the Mix code to a db-level query (for fast execution)
