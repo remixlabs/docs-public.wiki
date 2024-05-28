@@ -119,8 +119,7 @@ q = [{"role": "peon", "title": "Underling", count: 25}, {"role": "supervisor", "
 ## Connection objects
 
 The first parameter of the `query` function is the connection object. This should be `null` for selecting the default database `main`. Other values include:
- - `{"type":"rmx", "db", "dbname"}`: queries the eleven db `dbname`
- - `{"type":"sfdc", "url": "<url>"}`: queries a Salesforce DB at the given URL. The connection object may need more entries for authentication.
+ - `{"type": "rmx", "db": "dbname"}`: queries the db `dbname`
 
 Example:
 ```
