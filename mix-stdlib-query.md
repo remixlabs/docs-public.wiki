@@ -74,7 +74,7 @@ ASTs are represented as JSON data in an implementation-defined way. There are a 
 
 ## Primary documentation
 
-See https://github.com/remixlabs/mix-rs/wiki/MixQuery-%E2%80%90-writing-queries
+See https://github.com/remixlabs/docs-internal/wiki/Queries.
 
 ## AST nodes for filters:
 
