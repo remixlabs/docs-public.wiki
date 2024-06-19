@@ -1,6 +1,9 @@
 # Standard library - `db`
 
-Module:
+TODO: ToC here
+
+## Overview
+
 ```
 module db
   import q = query
@@ -118,6 +121,7 @@ module db
 module end
 ```
 
+
 ## Types
 
 ```
@@ -127,10 +131,29 @@ module end
   type query = <opaque>
 ```
 
-The type `database` designates the database to access. This value can be simply `null` to access the main (on-disk) db of the app. Otherwise, it is a record like
+The type `database` designates the database to access; see next section for details. 
+
+The type `record` is a record coming from the database.
+
+The type `query` is a query that will lead to the emission of a stream of records when executed.
+
+
+## Kinds of databases
+
+Depending on the runtime environment, many varieties of database may be available. Typically, there is at least the "main" db associated with the current app, but there are generally others. These are summarized in the table below:
+
+| Kind | On disk? | Platform server? | Browser runtimes? | Helper function | Notes |
+| -- | -- | -- | -- | -- | -- |
+| main | ✅ | ✅ | ✅ | `db.mainDB`/`null` | |
+| app DB | ✅ | ✅ | ✅ | `db.appDB(name)` | |
+| session DB | ❌ | ✅ | ❌ | `db.localInMemDB(name)` | |
+| in-mem app DB | ❌ | ✅ | ❌ | `db.globalInMemDB(name)` | global in-mem DB, tied to particular global app DB, with same access rules |
+| remote DB | N/A | ✅ | ✅ | `db.remoteDB(url, name)` | connect to a remote DB over HTTP |
+
+Other than representing the main DB as `null`, the `database` type is represented internally as a map, which you can also construct directly:
 
  - `{"type": "rmx", "db": <name>, "scope": ["local"|"global"], "inmem": [true|false] }`: access the session-local in-memory database `dbname` (or the main database of the app if the name is `"main"`)
- - `{"type": "rmx_remote", "url": "baseURL", "db": <name> }`: access the database `db` on the amp server with the given `url` (since PR1571). This is using the HTTP protocol. See below under `db.remoteDB` for more information.
+ - `{"type": "rmx_remote", "url": "baseURL", "db": <name> }`: access the database `db` on the amp server with the given `url`. This is using the HTTP protocol. See below under `db.remoteDB` for more information.
  - `{"type": <other>, ...}`: not used currently
 
 ### Save Options
@@ -155,31 +178,25 @@ Save options are provided in the `database` type as a string array called "optio
 
 Note that there is no additional access control for session-scoped (local) DBs: if you can access the session, you can use these DBs. They also don't need to be explicitly created. Global DBs correspond to apps, and there is a one-to-one correspondence of "normal" on-disk DBs and in-mem DBs. They are created simultaneously and share access control rules. Access to global DBs within mix is subject to the same access controls as over HTTP, and will fail as appropriate.
 
-The type `record` is a record coming from the database.
-
-The type `query` is a query that will lead to the emission of a stream of records when executed.
-
-## Get databases
 ```
-  // since PR 1160
   def mainDB : database
   def appDB : string -> database
   def localInMemDB : string -> database
   def globalInMemDB : string -> database
-  def remoteDB : string -> string -> database   // since PR1571
+  def remoteDB : string -> string -> database
 ```
 
 Get the db handles:
- - `db.mainDB` (which is `null`) is the db of the current app
+ - `db.mainDB` (equivalent to `null`) is the db of the current app
  - `db.appDB(name)` is the main db of the app called `name`
  - `db.localInMemDB(name)` is the local in-mem db of the current app with the given `name`
  - `db.globalInMemDB(name)` is the global in-mem db of the app `name`
- - `db.remoteDB(url,name)` is the main db of the app `name` on the amp server at baseURL `url` (since PR1571).
+ - `db.remoteDB(url, name)` is the main db of the app `name` on the amp server at baseURL `url`.
 
 Regarding `remoteDB`: When accessing databases this way, the db operations are executed via the `/documents` HTTP endpoint. Keep in mind that you need builder privileges on the server to access databases remotely. Also, there are a few differences to local db operations:
  - live queries (db subscriptions): not supported.
 
-## Environment: `remoteDatabaseServer`
+### Environment: `remoteDatabaseServer`
 
 If this environment variable is set, it is taken as the URL of the amp server, and any access to a local main database is redirected to this amp server using the remote protocol.
 
