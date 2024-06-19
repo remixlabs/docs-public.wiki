@@ -1,4 +1,6 @@
-# Support for queries
+# Database queries
+
+Querying the database is discussed in the page for the [`db` stdlib module](https://github.com/remixlabs/docs-public/wiki/mix-stdlib-db).
 
 Remix devs, see also the internal queries page: https://github.com/remixlabs/docs-internal/wiki/Queries.
 
