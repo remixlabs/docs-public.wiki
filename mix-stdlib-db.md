@@ -170,30 +170,16 @@ Save options are provided in the `database` type as a string array called "optio
 ### Examples:
 
 - `null`: main on-disk DB of the app (same as `db.mainDB`)
-- `{"type": "rmx", "db": "main", "scope": "local"}`: same
-- `{"type": "rmx", "db": "my_db", "scope": "local"}`: in-mem, session-scoped DB named "my_db"
-- `{"type": "rmx", "db": "my_db", "scope": "global"}`: global, on-disk DB named "my_db"
-- `{"type": "rmx", "db": "my_db", "scope": "global", "inmem": true}`: global, in-mem DB named "my_db"
-- `{"type": "rmx", "db": "main", "scope": "local", "options": [ "OriginalIdAlways" ]}`: main on-disk DB with the additional save option
+- `{"type": "rmx", "scope": "main"}`: same
+- `{"type": "rmx", "scope": "session", "db": "temp_db"}`: in-mem, session-scoped DB named "temp_db"
+- `{"type": "rmx", "scope": "global",  "db": "my_db"}`: global, on-disk DB named "my_db"
+- `{"type": "rmx", "scope": "global",  "db": "my_db", "inmem": true}`: global, in-mem DB named "my_db"
+- `{"type": "rmx", "scope": "main", "options": [ "OriginalIdAlways" ]}`: main on-disk DB with the additional save option
+- `{"type": "rmx_remote", "url": "baseURL", "db": "my_db" }`: remote DB available at `"baseURL"`, eg, `"https://remix.remixlabs.com/a"`. This is using the HTTP protocol. See below under `db.remoteDB` for more information.
 
-Note that there is no additional access control for session-scoped (local) DBs: if you can access the session, you can use these DBs. They also don't need to be explicitly created. Global DBs correspond to apps, and there is a one-to-one correspondence of "normal" on-disk DBs and in-mem DBs. They are created simultaneously and share access control rules. Access to global DBs within mix is subject to the same access controls as over HTTP, and will fail as appropriate.
+Note that there is no additional access control for session-scoped DBs: if you can access the session, you can use these DBs. They also don't need to be explicitly created. Global DBs correspond to apps, and there is a one-to-one correspondence of "normal" on-disk DBs and in-mem DBs. They are created simultaneously and share access control rules. Access to global DBs within Mix is subject to the same access controls as over HTTP, and will fail as appropriate.
 
-```
-  def mainDB : database
-  def appDB : string -> database
-  def localInMemDB : string -> database
-  def globalInMemDB : string -> database
-  def remoteDB : string -> string -> database
-```
-
-Get the db handles:
- - `db.mainDB` (equivalent to `null`) is the db of the current app
- - `db.appDB(name)` is the main db of the app called `name`
- - `db.localInMemDB(name)` is the local in-mem db of the current app with the given `name`
- - `db.globalInMemDB(name)` is the global in-mem db of the app `name`
- - `db.remoteDB(url, name)` is the main db of the app `name` on the amp server at baseURL `url`.
-
-Regarding `remoteDB`: When accessing databases this way, the db operations are executed via the `/documents` HTTP endpoint. Keep in mind that you need builder privileges on the server to access databases remotely. Also, there are a few differences to local db operations:
+Regarding `remoteDB`: When accessing databases this way, the db operations are executed via the `/documents` HTTP endpoint. Keep in mind that you need appropriate privileges on the server. Also, there are a few differences to local db operations:
  - live queries (db subscriptions): not supported.
 
 ### Environment: `remoteDatabaseServer`
@@ -203,7 +189,6 @@ If this environment variable is set, it is taken as the URL of the amp server, a
 ## Primitive storing and retrieving
 
 ```
-  // Primitive storing and retrieving
   def getOne : database -> recordID -> record
   def getOneWithDefault : record -> database -> recordID -> record
   def getArray : database -> array(recordID) -> array(record)
@@ -254,22 +239,22 @@ The meaning of the functions:
 
 NB: `save`, `upsert`, and `delete` return streams, but they are _not_ evaluated lazily -- the records are saved/deleted whether or not you consume the returned stream.
 
-## Sources
+## Base queries
 
 ```
   def head : database -> query
   def all : database -> query
   def query : database -> string -> query
-  def database : query -> database  // since PR#811
+  def database : query -> database
 ```
 
-The function `head()` is the query returning the latest versions of the records. The argument of this function used to be ignored but it is now taken as a `database` designator. The `null` database is the default database of the app, and `head(null)` or `head()` for short is the most common way to call this function.
+The function `head()` is the query returning the latest versions of all records. The `null` database is the default database of the app, and `head(null)` or `head()` for short is the most common way to call this function.
 
-The function `all()` is the query returning all versions of the records. Like for `head` the parameter used to be ignored but it is now the `database` designator.
+The function `all()` is the query returning all versions of all records.
 
-The function `query` parses the given string as native query of the database. The syntax is documented [here](https://github.com/remixlabs/protoquery/wiki/queries).
+The function `query` parses the given string as native query of the database. The syntax is documented [here](https://github.com/remixlabs/docs-internal/wiki/Queries).
 
-The function `database` extracts the database record from the query.
+The function `database` extracts the database value from the query.
 
 ## Modifiers
 
@@ -280,7 +265,7 @@ The function `database` extracts the database record from the query.
   def label : string -> query -> query
 ```
 
-The `include...` functions modify a query to include either deleted records or old versions. They may be used independently or combined. Note that if you delete a record, it will exist as two versions -- the pre-deleted version, and the version marked deleted.
+The `include...` functions modify a query to include deleted records or old versions, respectively. They may be used independently or combined. Note that if you delete a record, it will exist as two versions -- the pre-deleted version, and a tombstone version marked deleted, and containing only metadata fields. The tombstone version typically will not match queries the prior-to-deletion version did, because it only contains metadata fields -- if you need "records that ever matched this query, plus possibly their deletion tombstones", you'll have to do the query on all revisions, collect the `_rmx_id`s, and then query with `includeDeleted(true)` on the IDs.
 
 The `unrestricted` function sets the flag that controls whether the query is executed in unrestricted mode (by default this is off). In unrestricted mode certain checks are skipped.
 
