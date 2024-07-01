@@ -53,6 +53,7 @@ module number
   // conversions
   def toString : number -> string
   def format : data -> number -> string
+  def formatHexInt : number -> number -> string           // since PR1817
   def parseInt : string -> number
   def parseIntResult : string -> result(string,number)    // since PR#769
   def parseHex : string -> number                         // since PR#769
@@ -174,6 +175,7 @@ The usual math functions, following the conventions of the Ocaml standard librar
 ```
   def toString : number -> string
   def format : data -> number -> string
+  def formatHexInt : number -> number -> string           // since PR1817
   def parseInt : string -> number
   def parseIntResult : string -> result(string,number)
   def parseHex : string -> number
@@ -185,6 +187,8 @@ The usual math functions, following the conventions of the Ocaml standard librar
 `toString(x)` returns a string representation of the number. This uses a JSON-compatible decimal number.
 
 `format(options,x)` returns a representation of the number in a custom format - see below.
+
+`formatHexInt(minlen,x)` returns a hex representation of the number `x`, limited to integers in the range -0xffffffff to 0xffffffff. The representation is left-padded with zeros so that the part after the optional sign has at least `minlen` digits. (Note that if `minlen` is zero, the function returns the empty string for `x == 0`.) There is no `0x` prefix in the returned string.
 
 `parseInt(s)` parses the string `s` as decimal integer. There can be spaces before and after the number. If the number cannot be parsed, the function fails (NB. this changed in PR#769).
 
