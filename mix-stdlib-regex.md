@@ -27,7 +27,6 @@ def findAllSubmatchIndex : number -> pattern -> string -> array(array(number))
 def match : pattern -> string -> bool
 
 // Replace
-
 def replaceAll : pattern -> string -> string -> string // pattern replaceStr str
 
 // Splitting (since PR1247)
@@ -138,6 +137,21 @@ $value = [ "foot" ]
 | .:1:1 (to 1:37): $value : data
 $value = [ "foot", "foot" ]
 ```
+## Just test for a match
+```
+def match : pattern -> string -> bool
+```
+
+Whether a portion of the string matches the pattern.
+
+## Replace
+```
+def replaceAll : pattern -> string -> string -> string // pattern replaceStr str
+```
+
+`replaceAll(pat, repl, s)` replaces all portions of `s` that match `pat` with the replacement string `repl`.
+
+In `repl` you can use the notation `$n` (dollar sign followed by an integer) to refer to the match of the n-th parenthesized group of the pattern (or `$0` to refer to the full match). `${n}` is also possible.
 
 ## Splitting
 ```
@@ -197,7 +211,7 @@ If a placeholder is not bound (i.e. the entry is missing in the map of values), 
 
 ## Regexp syntax
 
-The syntax bases on Extended Regular Expressions (EREs). The Go VM version provides a number of extensions, see https://pkg.go.dev/regexp/syntax@go1.18.1 The Wasm VM version is more or less limited to EREs. The following overview shows the common syntax understood by both implementations.
+The syntax bases on Extended Regular Expressions (EREs). This engine only support longest matches.
 
 Single characters:
 ```
