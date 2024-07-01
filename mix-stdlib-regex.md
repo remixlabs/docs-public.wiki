@@ -59,7 +59,9 @@ Since PR1817 you can also use the notation
 ```
 ~regex "<constantPattern>"
 ```
-which compiles the pattern the first time it is executed, and caches the result.
+which compiles the pattern the first time it is executed, and caches the result. Note that `~regex` can only be followed by a constant (no computation allowed here).
+
+For regular expressions, it is often a good idea to use multiline string literals which are delimited by three quotation marks (`"""something"""`). Inside, backslashes are not treated specially by the Mix lexer, and e.g. `\(abc\)` would be written as `"""\(abc\)"""` (but as `"\\\(abc\\\)"` with normal strings).
 
 ## Quote meta characters
 ```
@@ -69,7 +71,35 @@ In patterns, some characters have special meaning and do not match the input lit
 
 For example, `quote("boys + girls")` would return `"boys \+ girls"` to remove the special meaning of `+` by preceding it with a backslash.
 
+## Find matches
+```
+// Find matches
+def find : pattern -> string -> string
+def findIndex : pattern -> string -> array(number)
+def findSubmatch : pattern -> string -> array(string)
+def findSubmatchIndex : pattern -> string -> array(number)
+def findAll : number -> pattern -> string -> array(string)
+def findAllIndex : number -> pattern -> string -> array(array(number))
+def findAllSubmatch : number -> pattern -> string -> array(array(string))
+def findAllSubmatchIndex : number -> pattern -> string -> array(array(number))
+```
+These functions walk over the input string to find portions of the string that match the pattern.
 
+Pro tip: if just want to match the pattern against the beginning of the string and if you are not interested in results beyond that, put a caret at the beginning of the pattern. E.g. the pattern `"^hot"` would match against `"hot stuff"` but not `"more hot stuff"` because there is something before the match in the latter case. - There is also `$` which can be put at the end of the pattern to force that the pattern matches with the end of the string.
+
+All the following functions return longest, left-most matches.
+
+ - `find(pat, s)`: returns the part of `s` that matches `pat, or the empty string if nothing matches
+ - `findIndex(pat, s)`: returns `[start, end]` where `start` and `end` denote the matching substring, or `[-1, -1]` if nothing matches
+ - `findSubmatch(pat, s)`: returns an array of strings `m`, where the first string `m[0]` is the part of `s` that matches `pat` fully, and the further strings `m[k]` are the parts of `s` that match the k-th parenthesized group of the pattern. If `pat` isn't matched at all, the array `m` only consists of empty strings.
+ - `findSubmatchIndex(pat, s)`: returns the array `m` as `[start, end, start_1, end_1, ..., start_N, end_N]`. Here, the first two indices mark the extent of the full match of the pattern. The further pairs of indices exist for each parenthesized group in the pattern, and denote the extent of the match of the group. If `pat` isn't matched at all, `m` only includes pairs of indices -1, -1. If an optional parenthesized group doesn't match anything in `s`, the respective pair of indices is returned as -1, -1.
+
+If you are not only interested in the left-most match but into all matches, you can use the variants with `All` in the function names. Note that in this case the functions return the empty array if the pattern doesn't match at all (instead of using empty strings). The "all" functions also take a number `num` with the maximum number of matches to return (or -1 to not limit the number).
+
+ - `findAll(num, pat, s)`
+ - `findAllIndex(num, pat, s)`
+ - `findAllSubmatch(num, pat, s)`
+ - `findAllSubmatchIndex(num, pat, s)`
 
 ## Examples
 
@@ -108,12 +138,6 @@ $value = [ "foot" ]
 | .:1:1 (to 1:37): $value : data
 $value = [ "foot", "foot" ]
 ```
-
-Note that regular expressions can match the empty string `""`. `regex.find` will return `""` for both no match and a match to an empty string; if you need to distinguish these cases use `regex.match` or `regex.findAll`.
-
-The first argument to the `regex.findAll*` methods is the maximum number of results to return, `-1` for all results.
-
-For regular expressions, it is often a good idea to use multiline string literals which are delimited by three quotation marks (`"""something"""`). Inside, backslashes are not treated specially by the Mix lexer, and e.g. `\(abc\)` would be written as `"""\(abc\)"""` (but as `"\\\(abc\\\)"` with normal strings).
 
 ## Splitting
 ```
