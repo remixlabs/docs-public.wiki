@@ -42,6 +42,10 @@ def split : pattern -> string -> array(string)
 def template : string -> array(splitResult)
 def instantiate : map(string) -> array(splitResult) -> string
 
+// Lexical analyzers (since PR1817)
+type lexer(A) = [pattern, string -> A]
+def lex : array(lexer(A)) -> string -> stream(result(string, A)) 
+
 module end
 ```
 
@@ -208,6 +212,33 @@ let i2 = regex.instantiate({name: "Vijay", city: "Palo Alto"}, t)
 
 If a placeholder is not bound (i.e. the entry is missing in the map of values), it will be replaced by the empty string.
 
+## Lexical analyzers (since PR1817)
+```
+type lexer(A) = [pattern, string -> A]
+def lex : array(lexer(A)) -> string -> stream(result(string, A)) 
+```
+
+A lexical analyzer walks over the input string, and tries to match patterns against the string. The matches are adjacent, and from each match the analyzer generates a *token* (the value typed as `A` in the above function signature).
+
+For technical reasons, the patterns should be left-anchored, i.e. have a caret sign at the beginning (e.g. use `^[0-9]+` to match an integer number and not just `[0-9]+`). If you miss to put the anchor in place, the analyzer still works but is much slower.
+
+The call `lex([[pat1, f1], [pat2, f2], ..., [patN,fN]], s)` tries to match the patterns pat1,...,patN in turn against the remaining part of `s`. If one of the pattern patK matches, the associated function fK is called with the matched portion of `s` to get the next token. Then, `ok(token)` is added to the resulting stream.
+
+If none of the patterns match, `error(msg)` is added to the resulting stream (with a generated error message).
+
+If you use the lexical analyzer in the builder, you probably need to add type hints. For example:
+```
+case tokNum(number)
+case tokSpace
+type token = tokNum | tokSpace
+
+def scan(s) =
+  regex.lex( [ [~regex "[0-9]+", (p -> number.parse(p) |> tokNum) ]:regex.lexer(token),
+               [~regex "[:blank:]+", (p -> tokSpace) ]:regex.lexer(token)
+             ]:array,
+             s)
+  |> stream.map(result.get)
+```
 
 ## Regexp syntax
 
