@@ -33,6 +33,7 @@ module string
   // split/concat
   def splitSep : string -> string -> array(string)    // splitSep(sep, s)
   def concat : string -> array(string) -> string      // concat(sep, array)
+  def concatStream : string -> stream(string) -> string   // since PR1817
 
   // patterns
   def like : string -> string -> bool     // like(s, pat)
@@ -131,6 +132,7 @@ Trim spaces on the left/right/both side(s). All Unicode space characters are rec
 ```
   def splitSep : string -> string -> array(string)    // splitSep(sep, s)
   def concat : string -> array(string) -> string      // concat(sep, array)
+  def concatStream : string -> stream(string) -> string   // since PR1817
 ```
  - `string.splitSep(sep, s)`: splits the string on separator `sep` and return the array of strings before/between/after the separators. Special cases:
    * `string.splitSep("", "")`: is the empty array
@@ -139,6 +141,7 @@ Trim spaces on the left/right/both side(s). All Unicode space characters are rec
    * If `s` starts with `sep`, the first element of the array is the empty string
    * If `s` ends with `sep`, the last element of the array is the empty string
  - `string.concat(sep, a)`: concatenates the array elements and puts `sep` between the elements
+ - `string.concatStream(sep, s)`: same for a stream of input strings. This function works well for long, open-ended streams.
 
 Examples:
 ```
