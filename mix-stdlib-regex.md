@@ -234,7 +234,7 @@ type token = tokNum | tokSpace
 
 def scan(s) =
   regex.lex( [ [~regex "^[0-9]+", (p -> number.parse(p) |> tokNum) ]:regex.lexer(token),
-               [~regex "^[:blank:]+", (p -> tokSpace) ]:regex.lexer(token)
+               [~regex "^[[:blank:]]+", (p -> tokSpace) ]:regex.lexer(token)
              ]:array,
              s)
   |> stream.map(result.get)
