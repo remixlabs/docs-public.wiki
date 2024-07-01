@@ -7,7 +7,7 @@ module regex
 type pattern = <"regexp">
 
 // construct a pattern
-def compile : string -> result(string, <"regexp">)
+def compile : string -> result(string, pattern)
 def mustCompile : string -> pattern // runtime error if regex is bad
 
 // quote the meta characters in a pattern string (since PR1126)
@@ -45,6 +45,31 @@ def instantiate : map(string) -> array(splitResult) -> string
 
 module end
 ```
+
+## Construct a pattern
+```
+def compile : string -> result(string, pattern)
+def mustCompile : string -> pattern // runtime error if regex is bad
+```
+Patterns must be compiled before they can be used. `compile` does just that. `mustCompile` is a convenience function that returns only good patterns - for bad ones, it throws a runtime error.
+
+See below for the pattern syntax.
+
+Since PR1817 you can also use the notation
+```
+~regex "<constantPattern>"
+```
+which compiles the pattern the first time it is executed, and caches the result.
+
+## Quote meta characters
+```
+def quote : string -> string    // since PR1126
+```
+In patterns, some characters have special meaning and do not match the input literally. If you just want to do the latter, however, you can use the quotation mechanism to force literal matching.
+
+For example, `quote("boys + girls")` would return `"boys \+ girls"` to remove the special meaning of `+` by preceding it with a backslash.
+
+
 
 ## Examples
 
