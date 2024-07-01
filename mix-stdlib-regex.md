@@ -151,7 +151,7 @@ def replaceAll : pattern -> string -> string -> string // pattern replaceStr str
 
 `replaceAll(pat, repl, s)` replaces all portions of `s` that match `pat` with the replacement string `repl`.
 
-In `repl` you can use the notation `$n` (dollar sign followed by an integer) to refer to the match of the n-th parenthesized group of the pattern (or `$0` to refer to the full match). `${n}` is also possible.
+In `repl` you can use the notation `$n` (dollar sign followed by an integer) to refer to the match of the n-th parenthesized group of the pattern (or `$0` to refer to the full match). `${n}` is also possible. Use `$$` to put a literal dollar sign into the replacement.
 
 ## Splitting
 ```
