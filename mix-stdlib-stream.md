@@ -304,7 +304,7 @@ stream.permuteEnum(3) |> stream.toArray
 
 `iter` iterates over the stream, and calls the function for each element. The result is discarded.
 
-`exists` returns `true` when the function returns `true` for any of the stream elements. `exists` stops consuming the input when the `true` element is found.
+`exists` returns `true` when the function returns `true` for any of the stream elements. `exists` stops consuming the input when the `true` element is found. It returns `false` when the whole stream was consumed and the function always returned `false` or `undefined`.
 
 `contains` returns `true` when the element is contained in the stream. `contains` stops consuming the input when the searched element is found.
 
