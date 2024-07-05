@@ -20,6 +20,7 @@ module array
   def flatMap : (S -> array(T)) -> array(S) -> array(T)
   def flatten : array(array(T)) -> array(T)                                     // since PR#769
   def zip : array(S) -> array(T) -> array([S,T])                                // since PR#769
+  def partition : (S -> bool) -> array(A) -> [array(A), array(A)]               // since PR#1822
   def filter : (S -> bool) -> array(S) -> array(S)
   def indexedFilter : (number -> S -> bool) -> array(S) -> array(S)             // since PR#1822
   def deduplicateKeepFirst : (S -> string) -> array(S) -> array(S)              // since PR#775
@@ -151,6 +152,7 @@ The simple observers `array.length` and `array.keys` bubble `undefined` up (i.e.
   def flatMap : (S -> array(T)) -> array(S) -> array(T)
   def flatten : array(array(T)) -> array(T)                                     // since PR#769
   def zip : array(S) -> array(T) -> array([S,T])                                // since PR#769
+  def partition : (S -> bool) -> array(A) -> [array(A), array(A)]               // since PR#1822
   def filter : (S -> bool) -> array(S) -> array(S)
   def indexedFilter : (number -> S -> bool) -> array(S) -> array(S)             // since PR#1822
   def deduplicateKeepFirst : (S -> string) -> array(S) -> array(S)              // since PR#775
@@ -189,6 +191,11 @@ returns `[1,2,3,4,5]`.
 `zip` returns an array of tuples, where the left elements of the tuples come from the first input array and the right elements from the second input array. Both inputs must have the same lengths. Example:
 ```
 array.zip([1,2,3], ["a","b","c"])     // returns [[1,"a"],[2,"b"],[3,"c"]]
+```
+
+`partition` splits an input array into two output arrays, the left and the right output. There is also a function, and if the function returns `true` for an element of the input, the element is put into the left output, and otherwise into the right output. The relative order of the elements is kept as-is. Example:
+```
+array.partition(x -> x % 2 == 0, [ 11, 30, 15, 20, 0 ])  // returns [[30,20,0],[11,15]]
 ```
 
 `filter` returns a new array that only contains the elements of the input array where the argument function returns `true`, for example:
