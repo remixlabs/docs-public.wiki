@@ -56,6 +56,7 @@ module array
   // Other iterations:
   def iter : (S -> null) -> array(S) -> null
   def exists : (S -> bool) -> array(S) -> bool
+  def forAll : (S -> bool) -> array(S) -> bool               // since PR#1822
   def find : (S -> bool) -> array(S) -> S                    // since PR#379
   def findIndex : (data -> bool) -> data -> number           // since PR#379
   def findMapped : (data -> T) -> data -> T                  // since PR#379
@@ -393,6 +394,7 @@ If several elements have the desired minimum/maximum, the functions returning an
 ```
   def iter : (S -> null) -> array(S) -> null
   def exists : (S -> bool) -> array(S) -> bool
+  def forAll : (S -> bool) -> array(S) -> bool               // since PR#1822
   def find : (S -> bool) -> array(S) -> S                    // since PR#379
   def findIndex : (data -> bool) -> data -> number           // since PR#379
   def findMapped : (data -> T) -> data -> T                  // since PR#379
@@ -402,6 +404,8 @@ If several elements have the desired minimum/maximum, the functions returning an
 `iter` iterates over the array from left to right, and calls the function for each element. The result is discarded.
 
 `exists` returns `true` when the function returns `true` for any of the array elements.
+
+`forAll` returns `true` when the function returns `true` for all of the array elements.
 
 `find(f,a)` returns the first element `x` of the array where `f(x)` is true. If there is no such element, `undefined` is returned instead.
 
