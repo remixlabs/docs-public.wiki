@@ -6,6 +6,7 @@ module crypto
   def md5 : binaryLike -> binary
   def sha1 : binaryLike -> binary
   def sha256 : binaryLike -> binary
+  def sha256_generic : data -> binary  // since PR#1822
 
   def hmacSha1 : binaryLike -> binaryLike -> binary // hmacSha1(key, msg)
   def hmacSha1Verify : binaryLike -> binaryLike -> binaryLike -> bool // hmacSha1Verify(key, msg, signature)
@@ -27,6 +28,8 @@ The `binaryLike` type can be
  - a `token` which can include or refer to key material, which is then used if permitted (NB. in general, you can get an error when you use a token that is not enabled for the crypto operation)
 
 `md5`, `sha1`, and `sha256` are all hash functions, and return a byte array. To make this a string, you probably want to use something like `msg |> crypto.md5 |> binary.toBase64`. Note that the hashes contain arbitrary bytes, so you don't want to simply interpret them as strings, you should encode to base64.
+
+`sha256_generic` returns a hash value for any data input, not only binaries, strings, or tokens. For example, you could also get a hash value for an array of something. The algorithm for computing the hash value is implementation-defined, but involves computing the SHA-256 hash over all the input.
 
 `hmacSha1` and `hmacSha256` are HMAC keyed hashes of a message: https://en.wikipedia.org/wiki/HMAC. Note that they likewise return raw bytes. `hmacSha1Verify` and `hmacSha256Verify` are the corresponding verification functions, which in addition to a key and a message take a MAC (signature) to verify.
 
