@@ -51,6 +51,7 @@ module stream
   def force : stream(S) -> stream(S)
   def iter : (S -> null) -> stream(S) -> null
   def exists : (S -> bool) -> stream(S) -> bool
+  def forAll : (S -> bool) -> stream(S) -> bool         // since PR#1822
   def contains : S -> stream(S) -> bool
   def find : (S -> bool) -> stream(S) -> S                        // since PR#379
   def findMapped : (S -> T) -> stream(S) -> T                     // since PR#379
@@ -294,6 +295,7 @@ stream.permuteEnum(3) |> stream.toArray
   def force : stream(S) -> stream(S)
   def iter : (S -> null) -> stream(S) -> null
   def exists : (S -> bool) -> stream(S) -> bool
+  def forAll : (S -> bool) -> stream(S) -> bool         // since PR#1822
   def contains : S -> stream(S) -> bool
   def find : (S -> bool) -> stream(S) -> S                        // since PR#379
   def findMapped : (S -> T) -> stream(S) -> T                     // since PR#379
@@ -305,6 +307,8 @@ stream.permuteEnum(3) |> stream.toArray
 `iter` iterates over the stream, and calls the function for each element. The result is discarded.
 
 `exists` returns `true` when the function returns `true` for any of the stream elements. `exists` stops consuming the input when the `true` element is found. It returns `false` when the whole stream was consumed and the function always returned `false` or `undefined`.
+
+`forAll` returns `true` when the function returns `true` for all of the stream elements. `forAll` stops consuming the input when the `false` or the `undefined` element is found, and returns then `false`. Otherwise, once it consumed the whole stream and only found `true`, the return value is `true`.
 
 `contains` returns `true` when the element is contained in the stream. `contains` stops consuming the input when the searched element is found.
 
