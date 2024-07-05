@@ -21,6 +21,7 @@ module array
   def flatten : array(array(T)) -> array(T)                                     // since PR#769
   def zip : array(S) -> array(T) -> array([S,T])                                // since PR#769
   def filter : (S -> bool) -> array(S) -> array(S)
+  def indexedFilter : (number -> S -> bool) -> array(S) -> array(S)             // since PR#1822
   def deduplicateKeepFirst : (S -> string) -> array(S) -> array(S)              // since PR#775
   def deduplicateKeepLast : (S -> string) -> array(S) -> array(S)               // since PR#775
   // Reducing:
@@ -151,6 +152,7 @@ The simple observers `array.length` and `array.keys` bubble `undefined` up (i.e.
   def flatten : array(array(T)) -> array(T)                                     // since PR#769
   def zip : array(S) -> array(T) -> array([S,T])                                // since PR#769
   def filter : (S -> bool) -> array(S) -> array(S)
+  def indexedFilter : (number -> S -> bool) -> array(S) -> array(S)             // since PR#1822
   def deduplicateKeepFirst : (S -> string) -> array(S) -> array(S)              // since PR#775
   def deduplicateKeepLast : (S -> string) -> array(S) -> array(S)               // since PR#775
 ```
@@ -194,6 +196,8 @@ array.zip([1,2,3], ["a","b","c"])     // returns [[1,"a"],[2,"b"],[3,"c"]]
 array.filter(x -> string.length(x) == 3, [ "a", "abc", "def", "ghij" ])
   // returns [ "abc", "def" ]
 ```
+
+`indexedFilter` is a variant of `filter` that also passes the index of the element `x` to the callback function.
 
 `deduplicateKeepFirst` and `deduplicateKeepLast` remove duplicate elements from an array. A "duplicate" is here an array element where a projection returns the same string as a previous or later element. `deduplicateKeepFirst` leaves then the first element in the array and removes the other ones, whereas `deduplicateKeepLast` leaves the last element and removes the preceding ones. For example:
 ```
