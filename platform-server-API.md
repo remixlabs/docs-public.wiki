@@ -158,29 +158,6 @@ updated version. Note that none of these fields is user-editable. `_rmx_row` is
 the integer row number of this revision in the DB, and can be used to manually
 mark that revision superseded if necessary.
 
-### Profiling
-
-There are a couple of debugging tools to get performance data out of a running
-server on a per-request basis. If you pass the `?trace=` flag to any request,
-timing information will be printed in the server logs. (See the
-[Deployment](#deployment) section below for how to see the server logs for any
-given org.)
-
-If you pass the `?profile=some_name` flag, a CPU profile will be generated for
-that request's handler and saved in the special `_rmx_perf` app. You can then
-pull that data out of the DB and use `go tool pprof` to analyze it. This is kind
-of a pain, so a utility is included to automate the process: `bin/get-profile`.
-Examples:
-
-    bin/get-profile https://remix-dev.remixlabs.com myprofile -png > myprofile.png
-
-Note that the output is always on stdout, so for image formats you definitely
-want to redirect to a file. The final argument is any format style
-that `go tool pprof` accepts; `-text` is the default. The first two arguments
-are the DB endpoint (with org if not local) and the name of the profile (the
-value of the
-`profile` flag you passed).
-
 ### Managing apps (AppMetas in the builder)
 
     POST   /<app>
@@ -581,7 +558,7 @@ endpoint (see below). You can add an annotation like: `{"_rmx_type":
 "{tag}blob:image/png", "data": "abc123"}`. Internally, this is handled by using
 the annotation to set the `"_rmx_content_type"` field.
 
-### Other endpoints
+### Document access and updating
 
     GET /<app>/documents/<id>
 
@@ -612,6 +589,8 @@ and `"not_found"` is a list of IDs that were not found, which is not considered
 an error. `"error"` will be non-empty for any other error, such as a
 badly-formatted input list. Returns 201 on success.
 
+### Queries
+
     GET /<app>/query?query=<query_string>
 
 Return the results of a query, given a query string. Omitting the query string
@@ -623,6 +602,8 @@ metadata fields like `"_rmx_id"`). The full query language is documented in the
 [Mix wiki](https://github.com/remixlabs/docs-public/wiki/mix-queries). You can
 pass the parameters `includeDeleted=true` and `includeHistory=true` to include
 deleted and superseded records, respectively.
+
+### Raw records (history)
 
     GET /<app>/records
 
@@ -651,6 +632,8 @@ Retrieve a field of a document as raw bytes. By default, the `"data"` field is
 returned, but you can specify a different field as the `data` query param. If
 an `_rmx_content_type` field is present in the doc, it is sent as the
 `Content-Type` header.
+
+### Agents and web hooks
 
     GET|POST /<app>/webhooks/<id>
 
@@ -710,6 +693,8 @@ will be set with the raw (string) value of the POST body.
 Basically the same as the `agents` endpoint but a bit lighter-weight: only the
 module you're invoking is loaded.
 
+### Miscellaneous other endpoints
+
     POST /<app>/link?endpoint=<endpoint>
 
 Create a shareable anonymous link to a particular endpoint in the same app. The
@@ -740,6 +725,8 @@ asynchronous responses, so output is sent as it becomes available.
     GET|POST /<app>/track/repl
 
 A browser-based REPL for `track` debugging.
+
+### Resources
 
     POST /<app>/resources
 
@@ -777,6 +764,8 @@ Retrieve the public resource file. This should be retrieved by using
 Retrieve the runtime metadata file. This is passed as `runtime_metadata` field
 to the `msg_compile_build` track message during app "publish".
 
+### Authentication and authorization
+
     GET /x/auth
 
 Placeholder for a multi-provider auth splash screen; for now, redirects to the
@@ -802,13 +791,6 @@ token can be used to maintain a persistent but anonymous identity across amp
 requests. If this is the central auth server, the token is signed with the
 central auth key and will work on any normal amp server.
 
-    POST /x/mkLocalRootToken
-
-Only available on the admin port. Returns an amp token for the root user, with a
-one-hour lifetime. You can post a JSON body, which is parsed to set the custom
-user claims in the token, like `email` or subscription info. (The standard JWT
-claims like `exp` cannot be set this way.)
-
     GET /x/profile
 
 Returns, as a JSON map, the user's profile information (stored in the auth
@@ -822,108 +804,3 @@ Returns the user ID corresponding to the email given by the query parameter
 the current-user case, this is only available on the central auth server
 (`auth.remixlabs.com`).
 
-    GET /x/build
-
-Returns the Circle CI build number, if this is a deployed build.
-
-    GET /x/sha1
-
-Returns the git SHA1 of the commit used to build the server (works locally,
-too).
-
-    GET /x/version
-
-Returns the JSON version object for the server, which is of the form:
-
-```json
-{
-  "abi_major": 0,
-  "abi_minor": 1,
-  "amp": "123",
-  "compiler": "1.25",
-  "compiler_available": true,
-  "groovebox": "456",
-  "mixswift": "789",
-  "remix": "1.25.42",
-  "stdlib_id": "stdlib-1@6ff58c5884adfdf361d5f2c2f77cdeab",
-  "turntable": "1234"
-}
-```
-
-    POST /x/builder-migrate?migration=M_019&persistent=false&db=db1&db=db2
-
-Runs the latest builder migration script and stream the output back. Currently
-available to any Remix user. You must specify `persistent=true` to save the
-results to the DB. You can pass one or more database names to only migrate
-specific apps, or if none are passed all apps will be migrated.
-
-    GET /x/health/memory/{check}
-
-Memory health checks. Accepted values of `check` are `alloc` (current heap
-usage), `sys` (total memory taken from the OS, which generally does not
-decrease), `total` (total system memory), as well as `free`, `used`, and
-`cached`, which have their usual system-provided meaning. These return raw
-numbers of bytes as text. You can also append a suffix `.mb` or `.gb` to the URL
-and the result will be expressed in MB or GB. For each quantity other than
-`total` you can also request `alloc_fraction`, e.g., and get it as a fraction of
-`total`.
-
-    GET /x/health/cpu?time=t
-
-CPU health check: returns the fraction of available system CPU used by all
-processes, averaged over `t` seconds (default is 1).
-
-    GET /x/health/disk/{check}
-
-Disk health check: returns information about the database disk. Accepted values
-of `check` are `free`, `used`, `total`, and `used_fraction`. The result is
-expressed in bytes unless you add a suffix `.mb` or `.gb` to the URL, which
-specifies MB or GB instead.
-
-    GET /x/debug/pprof/<profile>?debug=<flag>
-
-Returns debugging profile information for the server, using the `pprof` module.
-The output is the output of the call `pprof.Lookup(profile).WriteTo(w, debug)`;
-`debug` defaults to 0. For example, `GET /x/debug/pprof/heap` returns
-information about in-use heap allocations. For the specific case of the `heap`
-profile, the
-`gc` flag can be set to an integer greater than 0 to force garbage collection
-before running the profile.
-
-[Predefined profiles](https://golang.org/pkg/runtime/pprof/#Profile):
-
-* `goroutine`    - stack traces of all current goroutines
-* `heap`         - a sampling of all heap allocations
-* `threadcreate` - stack traces that led to the creation of new OS threads
-* `block`        - stack traces that led to blocking on synchronization
-  primitives
-* `mutex`        - stack traces of holders of contended mutexes
-
-Other pprof-supplied [endpoints](https://golang.org/pkg/net/http/pprof/):
-
-* `/x/debug/pprof/`        - an index HTML page linking to the profiles above
-* `/x/debug/pprof/cmdline` - the command line used to start the server
-* `/x/debug/pprof/symbol`  - a map of program counters to function names (need
-  to specify counters in the request,
-  see [source](https://golang.org/src/net/http/pprof/pprof.go?s=5467:5518#L162))
-* `/x/debug/pprof/profile?seconds=N` - run an N-second CPU profile (N defaults
-  to 30)
-* `/x/debug/pprof/trace?seconds=N`   - trace execution for N seconds (N defaults
-  to 1)
-
-Locally, you can GET and process pprof data like:
-
-`go tool pprof --pdf bin/amp http://localhost:8001/x/debug/pprof/heap > heap.pdf`
-
-Remotely, you can download the data and then process with `go tool pprof`.
-
-With zsh:
-
-`go tool pprof -pdf =(curl --silent -H "Authorization: Bearer $AMP_PROD_TOKEN" https://staging.remixlabs.com/a/x/debug/pprof/heap) > heap.pdf`
-
-With bash:
-
-```
-curl --silent -H "Authorization: Bearer $AMP_PROD_TOKEN" https://staging.remixlabs.com/a/x/debug/pprof/heap -o heap.prof
-go tool pprof -pdf heap.prof > heap.pdf
-```
