@@ -2,11 +2,11 @@
 
 Every Remix runtime has a set of one or more associated databases, which can be accessed from within Mix, and for server environments, over HTTP. This page discusses database queries generally, with more detail available in several related pages:
 
-* [database concepts](database): general discussion of the Remix database model [TODO]
-* [query syntax](query-syntax): full documentation of the query string syntax and underlying AST [TODO]
+* [database concepts](database): general discussion of the Remix database model
+* [query syntax](query-syntax): full documentation of the query string syntax and underlying AST
 * [db stdlib module](mix-stdlib-db): using the `db` module to interact with databases in Mix
 * [query stdlib module](mix-stdlib-query): using the `query` module to construct query AST
-* [platform server API](platform-server-api#Queries): querying the platform server via HTTP [TODO]
+* [platform server API](platform-server-api#Queries): querying the platform server via HTTP
 
 At a high level, a Remix database consists of a linear record store and an associated index. Records are untyped and can include any "serializable" Mix data (the Mix `data` type). This includes the usual JSON types, as well as database references and case types like dates and times from the `calendar` module. The indexing is dynamic and automatic: there is no user control over which fields are indexed. Every field that can be indexed is (more on this below). In addition to selecting specific records (a "filter"), a query can include functions that modify the record stream ("projections"). For example, a typical projection selects out a few fields and provides default values.
 
