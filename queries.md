@@ -1,12 +1,26 @@
-# Database queries
+# Queries
 
-Querying the database is discussed in the page for the [`db` stdlib module](https://github.com/remixlabs/docs-public/wiki/mix-stdlib-db).
+Every Remix runtime has a set of one or more associated databases, which can be accessed from within Mix, and for server environments, over HTTP. This page discusses database queries generally, with more detail available in several related pages:
 
-Remix devs, see also the internal queries page: https://github.com/remixlabs/docs-internal/wiki/Queries.
+* [database concepts](database): general discussion of the Remix database model [TODO]
+* [query syntax](query-syntax): full documentation of the query string syntax and underlying AST [TODO]
+* [db stdlib module](mix-stdlib-db): using the `db` module to interact with databases in Mix
+* [query stdlib module](mix-stdlib-query): using the `query` module to construct query AST
+* [platform server API](platform-server-api#Queries): querying the platform server via HTTP [TODO]
 
-There are two forms of queries:
- - **Mix queries**, which are Mix expressions of the form `<source> |> <processor> |> <processor> |> ... |> <processor>`. They generally work for all kinds of sources and for all kinds of processors that are well-typed. For certain forms of expressions, the compiler can recognize that a query is being constructed, and can transform the Mix code to a db-level query (for fast execution)
- - **String queries**, which are strings directly passed to the database for execution. This covers more features of the underlying db, but these queries are generally more difficult to construct, and are database-dependent.
+At a high level, a Remix database consists of a linear record store and an associated index. Records are untyped and can include any "serializable" Mix data (the Mix `data` type). This includes the usual JSON types, as well as database references and case types like dates and times from the `calendar` module. The indexing is dynamic and automatic: there is no user control over which fields are indexed. Every field that can be indexed is (more on this below). In addition to selecting specific records (a "filter"), a query can include functions that modify the record stream ("projections"). For example, a typical projection selects out a few fields and provides default values.
+
+A parsed query passes through several layers of execution:
+
+1. The indexed part of the query, if any, is computed, yielding a set of database rows. The actual records are read from the record store lazily as input to the next steps.
+2. If there are non-indexed parts of the query, they are performed on the stream of materialized records from the first step. This includes any projections.
+3. In Mix, a query can also include post-processing, which are arbitrary filters/projections that are executed in the Mix VM rather than the DB engine.
+
+In Mix, the final result is a stream of (potentially modified) database records (type `map(data)`). Over HTTP, the result is an array of encoded records; by default the encoding is JSON, but MessagePack is also supported.
+
+# Overview: ways to query
+
+Each Remix runtime includes a DB engine, which implements query operations in terms of a [query AST](query-syntax). Either in Mix or over HTTP, you can specify this AST directly as JSON. Mix and HTTP queries both also support a string syntax that can be parsed to AST. For simple queries this is often simplest, but it adds unnecessary overhead, and should never be used with user-provided input, to avoid quoting/injection issues. Finally, in Mix there is also a "query rewriting" feature, where the compiler attempts to turn normal Mix functions into query elements. With this approach you can write queries in Mix almost identically to how they would be expressed as filters/projections of plain data.
 
 ## Mix queries
 
