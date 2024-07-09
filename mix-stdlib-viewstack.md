@@ -331,6 +331,7 @@ let emb = viewstack.embedCompiler( { baseURL: env.baseURL, app: env.app, token: 
 let sid = viewstack.getSessionOfRemote(emb);
 let msg = track.msgCompilerRunPhrases(sid, [ "def pi = 3.14" ]);
 sendRequestToRemote(emb, msg)
+```
 
 ## Embedded viewstacks and agents
 ```
