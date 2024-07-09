@@ -1,4 +1,4 @@
-## Query inputs, AST vs String
+## Query inputs: AST vs String vs Mix Rewriting
 
 ### Intro
 
@@ -9,32 +9,32 @@ as an array of query operations.
 
 Some examples:
 
-| String                                                 | AST                                                 |
-|--------------------------------------------------------|-----------------------------------------------------|
-| `<filter> \| <projection>`                             | `[<filter>, <projection> ]`                         |
-| `<filter1> \| ... \| <filtern> \| <projection>`        | `[<filter>, ..., <filter>, <projection> ]`          |
-| `<filter> \| <projection> \| <filter> \| <projection>` | `[<filter>, <projection>, <filter>, <projection> ]` |
-| `<filter> \| <projection> \| <aggregation>`            | `[<filter>, <projection>, <aggregation> ]`          |
+| String                                                 | AST                                                 | Mix |
+|--------------------------------------------------------|-----------------------------------------------------|-----|
+| `<filter> \| <projection>`                             | `[<filter>, <projection> ]`                         | `db.filter(<filter>) \|> db.map(<projection>)` |
+| `<filter1> \| ... \| <filtern> \| <projection>`        | `[<filter>, ..., <filter>, <projection> ]`          | `db.filter(<filter>) \|> ... \|> db.filter(<filter>) \|> db.map(<projection>)` |
+| `<filter> \| <projection> \| <filter> \| <projection>` | `[<filter>, <projection>, <filter>, <projection> ]` | `db.filter(<filter>) \|> db.map(<projection>) \|> db.filterWithFallback(<filter>) \|> db.mapWithFallback(<projection>)` |
+| `<filter> \| <projection> \| <aggregation>`            | `[<filter>, <projection>, <aggregation> ]`          | `db.filter(<filter>) \|> db.map(<projection>) \|> db.length` |
 
-Actually executing queries in Mix, including rewriting queries based on `db.filter` expressions, is discussed on the public wiki [query page](https://github.com/remixlabs/docs-public/wiki/mix-queries).
+Actually executing queries, including rewriting queries based on `db.filter` expressions, is discussed on the top-level [query page](https://github.com/remixlabs/docs-public/wiki/queries).
 
 ### Filter
 
 Filter statements are boolean expressions that apply tests to the records in the
 database.
 
-| Operation                                           | Opcode      | String                  | AST                                            |
-|-----------------------------------------------------|-------------|-------------------------|------------------------------------------------|
-| Equals                                              | `==`        | `key == val`          | `[ "comparison", "==", key, val ]`           |
-| Not Equals                                          | `!=`        | `key != val`          | `[ "comparison", "!=", key, val ]`           |
-| Greater Than                                        | `>`         | `key > val`           | `[ "comparison", ">", key, val ]`            |
-| Greater Or Equal To                                 | `>=`        | `key >= val`          | `[ "comparison", ">=", key, val ]`           |
-| Less Than                                           | `<`         | `key < val`           | `[ "comparison", "<", key, val ]`            |
-| Less Or Equal To                                    | `<=`        | `key <= val`          | `[ "comparison, "<=", key, val ]`            |
-| Contains - searches for the input in the key value  | `contains`  | `key contains input`  | `[ "comparison", "contains", key, input ]`   |
-| Like - the key value starts with the input          | `like`      | `key like input`      | `[ "comparison", "like", key, input ]`       |
-| Exists - the records that have this key             | `exists`    | `exists key`            | `[ "exists", key ]`                            |
-| After - all rows after a revision or row            | `after`     | `after val`             | `[ "after", val ]`                             |
+| Operation | Opcode      | String             | AST                                      | Mix ( `db.filter(r -> ___ )`)|
+|-----------|-------------|--------------------|------------------------------------------|-----|
+| ==        | `==`        | `key == val`       | `[ "comparison", "==", key, val ]`       | `r.key == val` |
+| !=        | `!=`        | `key != val`       | `[ "comparison", "!=", key, val ]`       | `r.key != val` |
+| >         | `>`         | `key > val`        | `[ "comparison", ">", key, val ]`        | `r.key > val`  |
+| >=        | `>=`        | `key >= val`       | `[ "comparison", ">=", key, val ]`       | `r.key >= val` |
+| <         | `<`         | `key < val`        | `[ "comparison", "<", key, val ]`        | `r.key < val`  |
+| <=        | `<=`        | `key <= val`       | `[ "comparison, "<=", key, val ]`        | `r.key <= val` |
+| Contains  | `contains`  | `key contains val` | `[ "comparison", "contains", key, val ]` | `string.contains(val, r.key)` or `array.contains(val, r.key)` or `array.contains(.key, val)` if `val` is an array |
+| Like      | `like`      | `key like val`     | `[ "comparison", "like", key, val ]`     | `string.hasPrefix(val, .key)` |
+| Exists    | `exists`    | `exists key`       | `[ "exists", key ]`                      | `r.key?` |
+| After     | `after`     | `after val`        | `[ "after", val ]`                       | not supported |
 
 
 For example
