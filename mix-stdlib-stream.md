@@ -259,7 +259,7 @@ If several elements have the desired minimum/maximum, the functions returning an
 
 `lazy(f)` is a stream that is first constructed when needed. If an element is tried to be consumed from the lazy stream, the function `f()` is called to construct it. This is useful for unbounded recursions, e.g.
 ```
-def gen : number -> number*
+def gen : number -> stream(number)
 def gen(k) = stream.singleton(k) ++ stream.lazy(_ -> gen(k+1))
 ```
 Here, without `lazy` the recursion would immediately run infinitely. With `lazy`, however, the recursion is only run as often as stream elements are consumed from the output.
