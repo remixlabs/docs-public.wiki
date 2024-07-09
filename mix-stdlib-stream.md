@@ -69,7 +69,10 @@ module stream
   def grouped : (S -> data) -> stream(S) -> stream(array(S))
   def merge : (S -> data) -> (S -> data) -> stream(S) -> stream(S) -> stream(S)
   def sort : (S -> data) -> stream(S) -> stream(S)
-  def dirSort : bool -> (S -> data) -> stream(S) -> stream(S)     // since PR#769
+  def sort_ci : (S -> string) -> stream(S) -> stream(S)                          // since PR#1821
+  def dirSort : bool -> (S -> data) -> stream(S) -> stream(S)                    // since PR#769
+  def dirSort_ci : bool -> (S -> string) -> stream(S) -> stream(S)               // since PR#1821
+  def sortBy : (A -> A -> bool) -> stream(A) -> stream(A)                        // since PR#1821
   // Relations:
   def innerJoin : (S -> string) -> stream(S) ->
                   (T -> string) -> stream(T) -> (S -> T -> U) -> stream(U)  // since PR#769
@@ -355,7 +358,10 @@ stream.permuteEnum(3) |> stream.toArray
   def grouped : (S -> data) -> stream(S) -> stream(array(S))
   def merge : (S -> data) -> (S -> data) -> stream(S) -> stream(S) -> stream(S)
   def sort : (S -> data) -> stream(S) -> stream(S)
-  def dirSort : bool -> (S -> data) -> stream(S) -> stream(S)     // since PR#769
+  def sort_ci : (S -> string) -> stream(S) -> stream(S)                          // since PR#1821
+  def dirSort : bool -> (S -> data) -> stream(S) -> stream(S)                    // since PR#769
+  def dirSort_ci : bool -> (S -> string) -> stream(S) -> stream(S)               // since PR#1821
+  def sortBy : (A -> A -> bool) -> stream(A) -> stream(A)                        // since PR#1821
 ```
 
 `grouped(f,s)` splits `s` into groups of adjacent similar elements. `x` and `y` are similar when `f(x) == f(y)`. For example, `grouped(string.length, ["a", "b", "ab1", "abcd", "ghfd"][])` returns the stream `["a","b"], ["ab1"], ["abcd","ghfd"]`.
@@ -364,7 +370,13 @@ stream.permuteEnum(3) |> stream.toArray
 
 `sort(f,a)` sorts the stream by `f` and returns the sorted stream.
 
+`sort_ci(f,a)` sorts the stream by the string result of `f` in a case-insensitve way, and returns the sorted stream.
+
 `dirSort(r,f,a)` sorts the stream by `f` in ascending or descending direction and returns the sorted stream. If `r` is true, it is descending, otherwise ascending.
+
+`dirSort_ci` is the case-insensitive variant.
+
+`sortBy(f,a)` sorts the stream `a` by the greater-than relation `f`, and returns a new sorted stream.
 
 ## Relations
 ```
