@@ -1,5 +1,7 @@
 # Standard library - `minidb`
 
+**Not yet merged!**
+
 Module:
 ```
 module minidb  // since PR 1195
