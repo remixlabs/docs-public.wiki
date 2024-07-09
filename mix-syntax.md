@@ -920,6 +920,16 @@ The comparisons `==`, `!=`, `<`, `<=`, `>`, and `>=` return `undefined` when one
 
 The comparisons `===` and `!==` treat `undefined` as normal value, i.e. `undefined` is equal to itself and unequal to any other value.
 
+Case-insensitive comparisons (for strings only, since PR1821):
+```
+x ==:ci y
+x !=:ci y
+x <:ci y
+x <=:ci y
+x >:ci y
+x >=:ci y
+```
+
 Other:
 ```
 x ++ y         append streams x and y
