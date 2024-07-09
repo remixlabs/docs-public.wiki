@@ -1,7 +1,5 @@
 # Standard library - `db`
 
-TODO: ToC here
-
 ## Overview
 
 ```
