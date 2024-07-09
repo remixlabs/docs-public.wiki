@@ -51,21 +51,21 @@ In the string form, keys and string values do not _need_ to be quoted in all cas
 Additionally, there are array filtering operations defined that can identify 
 membership of a key (note that either form of the opcode is allowed in the AST):
 
-| Operation                                                        | Opcode                         | String                 | AST                                                         |
-|------------------------------------------------------------------|--------------------------------|------------------------|----|
-| `in` - the value of the key is a member of the array             | `in`, `featuresOne`            | `key in [...]`         | `["comparison", "in", key, [...] ]`           |
-| `all in` - all of the values of the key are members of the array | `all in`, `featuresAll`        | `key all in [...]`     | `["comparison", "all_in", key, [...] ]`      |
-| `not in` - the value of the key is not a member of the array     | `not in`, `notFeaturesOne`     | `key not in [...]`     | `["comparison", "not_in", key, [...] ]`   |
-| `not all in` - no values of the key are members of the array     | `not all in`, `notFeaturesAll` | `key not all in [...]` | `["comparison", "not_all_in", key, [...]` |                           
+| Operation                                                        | Opcode                         | String                 | AST | Mix |
+|------------------------------------------------------------------|--------------------------------|------------------------|-----|-----|
+| `in` - any value in the key is a member of the array              | `in`, `featuresOne`            | `key in [...]`         | `["comparison", "in", key, [...] ]`       | `array.featuresOne(r.key, [...])` |
+| `all in` - the values of the key include all members of the array | `all in`, `featuresAll`        | `key all in [...]`     | `["comparison", "all_in", key, [...] ]`   | `array.featuresAll(r.key, [...])` |
+| `not in` - the value of the key is not a member of the array      | `not in`, `notFeaturesOne`     | `key not in [...]`     | `["comparison", "not_in", key, [...] ]`   | `not array.featuresOne(r.key, [...])` |
+| `not all in` - no values of the key are members of the array      | `not all in`, `notFeaturesAll` | `key not all in [...]` | `["comparison", "not_all_in", key, [...]` | `not array.featuresAll(r.key, [...])` |                     
 
 And, of course, the standard `and`, `or`, and `not` operators (also spelled `&&`, `||`, and `!`) -
 
-| Operation                            | String                       | AST                              |
-|--------------------------------------|------------------------------|----------------------------------|
-| and                                  | `comp1 and comp2 and comp3`  | `[ "and", comp1, comp2, comp3 ]` |
-| or                                   | `comp1 or comp2 or comp3`    | `[ "or", comp1, comp2, comp3 ]`  |
-| not                                  | `not comp`                   | `[ "not", comp ]`                |
-| the null operation, which is a no-op | (empty string)               | `[ "nullFilter" ]`               |
+| Operation                            | String                       | AST                              | Mix |
+|--------------------------------------|------------------------------|----------------------------------|-----|
+| and                                  | `comp1 and comp2 and comp3`  | `[ "and", comp1, comp2, comp3 ]` | `db.filter(r -> expr1 && expr2)` |
+| or                                   | `comp1 or comp2 or comp3`    | `[ "or", comp1, comp2, comp3 ]`  | `db.filter(r -> expr1 \|\| expr2)`
+| not                                  | `not comp`                   | `[ "not", comp ]`                | `db.filter(r -> not expr1)` |
+| the null operation, which is a no-op | (empty string)               | `[ "nullFilter" ]`               | `db.filter(r -> true)` |
 
 
 ### Key Lookups, Fields and Values
