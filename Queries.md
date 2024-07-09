@@ -1,5 +1,3 @@
-# Queries
-
 Every Remix runtime has a set of one or more associated databases, which can be accessed from within Mix, and for server environments, over HTTP. This page discusses database queries generally, with more detail available in several related pages:
 
 * [database concepts](database): general discussion of the Remix database model
@@ -18,7 +16,7 @@ A parsed query passes through several layers of execution:
 
 In Mix, the final result is a stream of (potentially modified) database records (type `map(data)`). Over HTTP, the result is an array of encoded records; by default the encoding is JSON, but MessagePack is also supported.
 
-# Overview: ways to query
+# Overview: Ways to query
 
 Each Remix runtime includes a DB engine, which implements query operations in terms of a [query AST](query-syntax). Either in Mix or over HTTP, you can specify this AST directly as JSON. Mix and HTTP queries both also support a string syntax that can be parsed to AST. For simple queries this is often simplest, but it adds unnecessary overhead, and should never be used with user-provided input, to avoid quoting/injection issues. Finally, in Mix there is also a "query rewriting" feature, where the compiler attempts to turn normal Mix functions into query elements. With this approach you can write queries in Mix almost identically to how they would be expressed as filters/projections of plain data.
 
