@@ -78,7 +78,10 @@ module array
   def grouped : (S -> data) -> array(S) -> array(array(S))
   def merge : (S -> data) -> (S -> data) -> array(S) -> array(S) -> array(S)
   def sort : (S -> data) -> array(S) -> array(S)
+  def sort_ci : (S -> string) -> array(S) -> array(S)                            // since PR#1821
   def dirSort : bool -> (S -> data) -> array(S) -> array(S)                      // since PR#769
+  def dirSort_ci : bool -> (S -> string) -> array(S) -> array(S)                 // since PR#1821
+  def sortBy : (A -> A -> bool) -> array(A) -> array(A)                          // since PR#1821
   def sortLike : string -> array(string) -> array(map(data)) -> array(map(data)) // since PR1715
   // Relations
   def innerJoin : (S -> string) -> array(S) ->
@@ -464,8 +467,10 @@ If several elements have the desired minimum/maximum, the functions returning an
   def grouped : (S -> data) -> array(S) -> array(array(S))
   def merge : (S -> data) -> (S -> data) -> array(S) -> array(S) -> array(S)
   def sort : (S -> data) -> array(S) -> array(S)
+  def sort_ci : (S -> string) -> array(S) -> array(S)                            // since PR#1821
   def dirSort : bool -> (S -> data) -> array(S) -> array(S)                      // since PR#769
-  def sortLike : string -> array(string) -> array(map(data)) -> array(map(data)) // since PR1715
+  def dirSort_ci : bool -> (S -> string) -> array(S) -> array(S)                 // since PR#1821
+  def sortBy : (A -> A -> bool) -> array(A) -> array(A)                          // since PR#1821
 ```
 
 `grouped(f,a)` splits `a` into groups of adjacent similar elements. `x` and `y` are similar when `f(x) == f(y)`. For example, `grouped(string.length, ["a", "b", "ab1", "abcd", "ghfd"])` returns `[["a","b"], ["ab1"], ["abcd","ghfd"]]`.
@@ -474,7 +479,13 @@ If several elements have the desired minimum/maximum, the functions returning an
 
 `sort(f,a)` sorts the array by `f` and returns the sorted array.
 
+`sort_ci(f,a)` sort the array by the string result of `f` in a case-insensitive way, and returns the sorted array.
+
 `dirSort(r,f,a)` sorts the array by `f` in ascending or descending direction and returns the sorted array. If `r` is true, it is descending, otherwise ascending.
+
+`dirSort_ci(r,f,a)` is the case-insensitive version.
+
+`sortBy(f,a)` sorts the array `a` by `f` where `f` is the greater-than relation.
 
 `sortLike(key,order,a)` sorts the array `a` like the given array `order`. It is assumed that `a` is an array of maps, and the maps shall be sorted by the value of their elements at `key` in the sense that these values are brought into the given `order`. Example:
 ```
