@@ -22,6 +22,37 @@ In Mix, the final result is a stream of (potentially modified) database records 
 
 Each Remix runtime includes a DB engine, which implements query operations in terms of a [query AST](query-syntax). Either in Mix or over HTTP, you can specify this AST directly as JSON. Mix and HTTP queries both also support a string syntax that can be parsed to AST. For simple queries this is often simplest, but it adds unnecessary overhead, and should never be used with user-provided input, to avoid quoting/injection issues. Finally, in Mix there is also a "query rewriting" feature, where the compiler attempts to turn normal Mix functions into query elements. With this approach you can write queries in Mix almost identically to how they would be expressed as filters/projections of plain data.
 
+Here is a simple example, executed several different ways: querying for records with `entity` of `person`, extracting their `first_name` and `last_name` fields, and adding a `name` field that joins them. The corresponding query string is `"entity" == "person" | { first_name, last_name, name: first_name + " " + last_name}`.
+
+In Mix, you can execute this query and get the results as an array like this:
+
+```
+> db.query(db.mainDB, "\"entity\" == \"person\" | { first_name, last_name, name: first_name + \" \" + last_name }") |> db.toArray
+$value = [ { first_name: "Vijay", last_name: "Chakravarthy", name: "Vijay Chakravarthy" }, { first_name: "Didier", last_name: "Prophete", name: "Didier Prophete" } ]
+```
+
+The first argument to `db.query` is the database to query; see the [relevant section](https://github.com/remixlabs/docs-public/wiki/mix-stdlib-db#kinds-of-databases) of the `db` module documentation for more. `db.toArray` takes an unevaluated query, executes it, and materializes the full result array. `db.toStream` returns a lazily-evaluated stream that can be passed to a stream consumer.
+
+You can also take the same query and execute it over HTTP:
+
+```
+$> curl -H "Authorization: Bearer $AMP_TOKEN" https://example.remixlabs.com/a/myapp/query --url-query 'query="entity" == "person" | { first_name, last_name, name: first_name + " " + last_name }'
+[{"first_name":"Vijay","last_name":"Chakravarthy","name":"Vijay Chakravarthy"},{"first_name":"Didier","last_name":"Prophete","name":"Didier Prophete"}]
+```
+
+(Passing the raw output to `jq` is often helpful.)
+
+Finally, there is another way to express this query in Mix: via the "rewriting" feature. An unevaluated query object can have additional filters or projections applied to it via `db.filter` and `db.map`:
+
+```
+> db.query(db.mainDB, "") |> db.filter(r -> r.entity == "person") |> db.map(r -> {first_name: r.first_name, last_name: r.last_name, name: r.first_name + " " + r.last_name}) |> db.toArray
+$value = [ { first_name: "Vijay", last_name: "Chakravarthy", name: "Vijay Chakravarthy" }, { first_name: "Didier", last_name: "Prophete", name: "Didier Prophete" } ]
+```
+
+This is described as "rewriting" because the Mix compiler takes Mix code and rewrites it as DB query AST -- the runtime code that is executed is the same as the first example.
+
+A powerful extension of the rewriter is being able to include arbitrary Mix expressions that are not supported by the index or DB engine, but can be executed as Mix code. In this case, the DB engine does as much of the query as it can, then streams the results into the Mix VM, where further filtering/mapping can be done. To take advantage of this, use `db.filterWithFallback` and `db.mapWithFallback`; the non-fallback versions will give a compilation error if an expression is passed that cannot be handled by the DB engine.
+
 ## Mix queries
 
 **You need to import the `db` module!**
