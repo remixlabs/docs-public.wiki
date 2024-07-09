@@ -9,6 +9,9 @@ module string
   def fromCodePoint : number -> string
   def codePointAt : string -> number -> number
 
+  // Comparisons
+  // (see below)
+
   // Substrings
   def sub : number -> number -> string -> string   // sub(k_start, k_end, s)
   def indexOfLeft : string -> string -> number     // indexOfLeft(search, s)
@@ -88,6 +91,16 @@ If any parameter is `undefined` the result of the function is `undefined`.
  - `string.length(s)` returns the number of characters of `s`
  - `string.fromCodePoint(c)`: returns a string with a single character that is set to the Unicode code point `c`
  - `string.codePointAt(s, k)`: returns the code point of the character at position `k` of `s`
+
+## Comparisons
+
+You can use `==`, `!=`, `<`, `<=`, `>`, `>=` to compare strings (like other data values).
+
+Since PR1821, there are also case-insensitive string comparisons. The operator symbols have a `:ci` suffix, e.g.
+```
+"hello" ==:ci "HeLlO"
+```
+would return true.
 
 ## Substrings
 ```
