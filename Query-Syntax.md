@@ -58,14 +58,14 @@ membership of a key (note that either form of the opcode is allowed in the AST):
 | `not in` - the value of the key is not a member of the array      | `not in`, `notFeaturesOne`     | `key not in [...]`     | `["comparison", "not_in", key, [...] ]`   | `not array.featuresOne(r.key, [...])` |
 | `not all in` - no values of the key are members of the array      | `not all in`, `notFeaturesAll` | `key not all in [...]` | `["comparison", "not_all_in", key, [...]` | `not array.featuresAll(r.key, [...])` |                     
 
-And, of course, the standard `and`, `or`, and `not` operators (also spelled `&&`, `||`, and `!`) -
+And, of course, the standard `and`, `or`, and `not` operators (also spelled `&&`, `||`, and `!`, but only `&&`/`||`/`not` are allowed in Mix) -
 
-| Operation                            | String                       | AST                              | Mix |
-|--------------------------------------|------------------------------|----------------------------------|-----|
-| and                                  | `comp1 and comp2 and comp3`  | `[ "and", comp1, comp2, comp3 ]` | `db.filter(r -> expr1 && expr2)` |
-| or                                   | `comp1 or comp2 or comp3`    | `[ "or", comp1, comp2, comp3 ]`  | `db.filter(r -> expr1 \|\| expr2)`
-| not                                  | `not comp`                   | `[ "not", comp ]`                | `db.filter(r -> not expr1)` |
-| the null operation, which is a no-op | (empty string)               | `[ "nullFilter" ]`               | `db.filter(r -> true)` |
+| Operation | String                       | AST                              | Mix |
+|-----------|------------------------------|----------------------------------|-----|
+| and       | `comp1 and comp2 and comp3`  | `[ "and", comp1, comp2, comp3 ]` | `db.filter(r -> expr1 && expr2)` |
+| or        | `comp1 or comp2 or comp3`    | `[ "or", comp1, comp2, comp3 ]`  | `db.filter(r -> expr1 \|\| expr2)` |
+| not       | `not comp`                   | `[ "not", comp ]`                | `db.filter(r -> not expr1)` |
+| no-op.    | (empty string)               | `[ "nullFilter" ]`               | `db.filter(r -> true)` |
 
 
 ### Key Lookups, Fields and Values
@@ -81,22 +81,22 @@ For the `key` in the comparison, and later to apply values into projections, the
 | Member of inner object       | `inner.field` | `[ "objectMember", [ "objectMember", null, "inner"], ["token", "field"] ]` | 
 | Parameter                    | `$field`      | `[ "param", "field" ]`                                                     |
 
-Parameters are maps passed into the query execution runtime, if the field requested does not exist in the parameter map, an error is thrown
+Parameters are maps passed into the query execution runtime, if the field requested does not exist in the parameter map, an error is thrown.
 
 Values can be tokens or any literal:
 
-| Literal Type             | String                   | AST                                |
-|--------------------------|--------------------------|------------------------------------|
-| null                     | `null`                   | `null`                             |
-| undefined                | `undefined`              | `[ "undefined" ]`                  |
-| bool                     | `true` or `false`        | `true` or `false`                  |
-| string                   | `"string"`               | `"string"`                         |
-| int                      | `123`                    | `123`                              | 
-| number                   | `123.0`                  | `123.0`                            |
-| list                     | `[ l1, l2, ... ]`        | `[ "list", l1, l2, ... ]`          |
-| object (see projections) | `{ proj1, proj2, ... }`  | `[ "object", proj1, proj2, ... ]`  |
-| ref                      | `@abcd`                  | `[ "ref", "abcd" ]`                |
-| token                    | `bare_word`              | `[ "token", "bare_word" ]`         |
+| Literal Type             | String                   | AST                                | Mix                  |
+|--------------------------|--------------------------|------------------------------------|----------------------|
+| null                     | `null`                   | `null`                             | `null`               |
+| undefined                | `undefined`              | `[ "undefined" ]`                  | `undefined`          |
+| bool                     | `true` or `false`        | `true` or `false`                  | `true` or `false`    |
+| string                   | `"string"`               | `"string"`                         | `"string"`           |
+| int                      | `123`                    | `123`                              | `123`                |
+| number                   | `123.0`                  | `123.0`                            | `123.0`              |
+| list                     | `[ l1, l2, ... ]`        | `[ "list", l1, l2, ... ]`          | `[ l1, l2, ... ]`.   |
+| object (see projections) | `{ proj1, proj2, ... }`  | `[ "object", proj1, proj2, ... ]`  | `{ "foo": "bar" }`   |
+| ref                      | `@abcd`                  | `[ "ref", "abcd" ]`                | `db.makeRef("abcd")` |
+| token                    | `bare_word`              | `[ "token", "bare_word" ]`         | not available        |
 
 A literal `token` to the query parser distinguishes bare words from quoted string literals.
 
@@ -108,10 +108,10 @@ A Subquery is a nested filter for objects that are linked within another object.
 filter looks at one inner member, a subquery can perform more complicated filters. Subqueries are limited
 to filtering operations, and cannot contain projections.
 
-| Query Example                                           | String                                              | AST                                                                                        |
-|---------------------------------------------------------|-----------------------------------------------------|-----|
-| string equality for `member` of linked `inner`              | `inner.member == "test"`                        | `[ "comparison", "==", [ "objectMember", [ "objectMember", null, "inner"], ["token", "field"] ], "test" ]`               |
-| `inner` where `member` is `"test"` and `another` is `"foo"` | `inner.(member == "test" and another == "foo")` | `[ "subquery", "inner", [ "and", [ "comparison", "==", "member", "test" ], [ "comparison", "==", "another", "foo" ] ] ]` |
+| Query Example                                               | String                                          | AST | Mix |
+|-------------------------------------------------------------|-------------------------------------------------|-----|-----|
+| string equality for `member` of linked `inner`              | `inner.member == "test"`                        | `[ "comparison", "==", [ "objectMember", [ "objectMember", null, "inner"], ["token", "field"] ], "test" ]`                | `r.inner.member == "test"` |
+| `inner` where `member` is `"test"` and `another` is `"foo"` | `inner.(member == "test" and another == "foo")` | `[ "subquery", "inner", [ "and", [ "comparison", "==", "member", "test" ], [ "comparison", "==", "another", "foo" ] ] ]` | not available (can write as `(r.inner.member == "test" && r.inner.another == "foo")`, though) |
 
 ### Query parameters
 
