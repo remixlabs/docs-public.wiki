@@ -1,5 +1,7 @@
 # Standard library - `xml`
 
+**This functionality is only available when the code is executed by amp. Otherwise runtimes are missing FFIs so far.**
+
 ```
 module xml
   // Types and cases
