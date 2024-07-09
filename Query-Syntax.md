@@ -165,10 +165,10 @@ Example `{_rmx_id, from: {option_id:{*}, price}, name}` corresponds to
 Aggregations accumulate values from the list of input records into keyed lists. These
 can then be further aggregated, projected, or filtered.
 
-| Aggregation | String       | AST                                     |
-|-------------|--------------|-----------------------------------------|
-| count       | `count()`    | `[ "invoke", ["token", "count"] ]`      |
-| group       | `group(key)` | `[ "invoke", ["token", "group"], key ]` |
+| Aggregation | String       | AST                                     | Mix |
+|-------------|--------------|-----------------------------------------|-----|
+| count       | `count()`    | `[ "invoke", ["token", "count"] ]`      | `db.length` |
+| group       | `group(key)` | `[ "invoke", ["token", "group"], key ]` | not available |
 
 ### Calculations
 
