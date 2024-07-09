@@ -114,6 +114,8 @@ module db
   def makeAnonymousLink : appstate -> database -> string -> result(string, string)
 
   // references
+  private case ref(string)             // since PR#1813
+  type reference = ref | null          // since PR#1813
   def makeRef: string -> recordID 
   def stringRef : recordID -> string   // since PR 1169
   def isRef: recordID -> bool
@@ -478,28 +480,36 @@ Live queries are provided by the `messaging` module, and are documented [here](s
 
 ## References
 ```
+  private case ref(string)             // since PR#1813
+  type reference = ref | null          // since PR#1813
+
   def makeRef: string -> recordID 
   def stringRef : recordID -> string   // since PR 1169
   def isRef: recordID -> bool
 ```
 
-The function `db.makeRef` turns a string into a db reference. The string can start with the prefix `{ref}` but needs not to.
+References have some history, but since PR#1813 the final representation of these values is available to Mix programmers. References used to be strings prefixed with the special `{ref}` prefix, and there was some hack active that we could tell whether a string like `{ref}123` was meant as reference or as plain string. This is all gone now, and the following docs describe the new representation.
 
-The function `db.stringRef` is the inverse of that. The string is returned without `{ref}` prefix.
+Now, a reference has the type `db.reference` which is either `null` or `db.ref(ID)` for a non-empty string `ID` (usually the `_rmx_id` of a db record). You can't directly create references by calling `db.ref` (because the `case` type is declared `private`). Instead, there is the `db.makeRef` function:
 
-The function `db.isRef` tests whether the passed value is a reference.
+ - `db.makeRef("")` returns null
+ - `db.makeRef(ID)` returns `db.ref(ID)` for any non-empty string `ID`
 
-Null is a database reference: As a special case, `db.makeRef("")` returns `null`, and conversely, `db.stringRef(null)` is the
-empty string.
+The database reacts on null references in a special way. For example, when the `_rmx_id` of a record is null, the `db.saveOne` function inserts a new record (instead of saving the record under its old ID). This piece of code takes the existing record found under the reference `r` and saves a copy:
+```
+let rec = db.getOne(null, r);
+let copy = db.saveOne(appstate, null, rec with ._rmx_id = null);
+```
 
-At the moment, references are actually a special kind of string, so that any `recordID` can also be directly used as string - however, in this case the string will have a `{ref}` prefix. For example, `db.makeRef("abc") |> string.length` will return 8 - the length of `{ref}abc`.
+The function `db.stringRef` can be used to extract the ID from the reference, or to get the empty string in case of a null. `db.stringRef` also accepts regular strings as input for backward compatibility.
 
-`db.makeRef` can also process strings that start with the `{ref}` prefix. The behavior is the same as if the prefix was not present. At the moment, the function can even process the `{ref:<annotation>}` prefixes (but this is not guaranteed to be working in the future).
+The function `db.isRef` returns true if the input is null or a `db.ref`.
 
-In JSON, references are encoded as
+You may wonder why we don't use the `db.reference` type all over the place, and rely on `db.recordID = data` instead. This is mainly to keep the typing compatible with the old implementation, so users who always used `makeRef` and `stringRef` do not need to change any code. We are aware that this is not optimal, and perhaps there is another change coming.
+
+In JSON, (non-empty) references are encoded as
 ```
 { "_rmx_type": "{tag}case:db.ref",
   "_rmx_value": "<value>"
 }
 ```
-and here the `<value>` doesn't include the prefix.
