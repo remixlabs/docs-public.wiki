@@ -12,8 +12,10 @@ module string
   // Substrings
   def sub : number -> number -> string -> string   // sub(k_start, k_end, s)
   def indexOfLeft : string -> string -> number     // indexOfLeft(search, s)
+  def indexOfLeft_ci : string -> string -> number  // indexOfLeft_ci(search, s)     // since PR1821
   def indexOfRight : string -> string -> number    // indexOfRight(search, s)
   def contains : string -> string -> bool          // contains(search, s)
+  def contains_ci : string -> string -> bool       // contains_ci(search, s)        // since PR1821
   def hasPrefix : string -> string -> bool         // hasPrefix(prefix, s)
   def startsWith : string -> string -> bool        // startsWith(s, prefix)  (args swapped)
   def hasSuffix : string -> string -> bool         // hasSuffix(suffix, s)
@@ -91,8 +93,10 @@ If any parameter is `undefined` the result of the function is `undefined`.
 ```
   def sub : number -> number -> string -> string   // sub(k_start, k_end, s)
   def indexOfLeft : string -> string -> number     // indexOfLeft(search, s)
+  def indexOfLeft_ci : string -> string -> number  // indexOfLeft_ci(search, s)     // since PR1821
   def indexOfRight : string -> string -> number    // indexOfRight(search, s)
   def contains : string -> string -> bool          // contains(search, s)
+  def contains_ci : string -> string -> bool       // contains_ci(search, s)        // since PR1821
   def hasPrefix : string -> string -> bool         // hasPrefix(prefix, s)
   def startsWith : string -> string -> bool        // startsWith(s, prefix)  (args swapped)
   def hasSuffix : string -> string -> bool         // hasSuffix(suffix, s)
@@ -102,8 +106,10 @@ If any parameter is `undefined` the result of the function is `undefined`.
 
  - `string.sub(k_start, k_end, s)`: returns the substring starting at position `k_start` and finishing just *before* `k_end`
  - `string.indexOfLeft(search, s)`: returns the left-most position of `search` in `s`, or `undefined`
+ - `string.indexOfLeft_ci`: same, but uses case-insensitive comparisons for finding the search string
  - `string.indexOfRight(search, s)`: returns the right-most position of `search` in `s`, or `undefined`
  - `string.contains(search, s)`: returns whether `search` is in `s`
+ - `string.comtains_ci(search, s)`: same, but uses case-insensitive comparisons for finding the search string
  - `string.hasPrefix(prefix, s)` or `string.startsWith(s, prefix)`: whether `s` starts with `prefix`
  - `string.hasSuffix(suffix, s)` or `string.endsWith(s, suffix)`: whether `s` ends with `suffix`
  - `string.replaceAll(old, new, s)`: replaces all occurrences of `old` in `s` with `new`
