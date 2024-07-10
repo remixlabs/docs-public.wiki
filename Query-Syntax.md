@@ -16,7 +16,7 @@ Some examples:
 | `<filter> \| <projection> \| <filter> \| <projection>` | `[<filter>, <projection>, <filter>, <projection> ]` | `db.filter(<filter>) \|> db.map(<projection>) \|> db.filterWithFallback(<filter>) \|> db.mapWithFallback(<projection>)` |
 | `<filter> \| <projection> \| <aggregation>`            | `[<filter>, <projection>, <aggregation> ]`          | `db.filter(<filter>) \|> db.map(<projection>) \|> db.length` |
 
-Actually executing queries, including rewriting queries based on `db.filter` expressions, is discussed on the top-level [query page](https://github.com/remixlabs/docs-public/wiki/queries).
+Actually executing queries, including rewriting queries based on `db.filter` expressions, is discussed on the top-level [query page](https://github.com/remixlabs/docs-public/wiki/queries). In Mix, query AST can be generated implicitly via rewriting of `db.filter` and `db.map` expressions, explicitly created as plain data like `["comparison", "==", "name", "chris"]`, or created with the helper functions like `query.eq("name", "chris")`.
 
 ### Filter
 
@@ -81,7 +81,7 @@ For the `key` in the comparison, and later to apply values into projections, the
 | Member of inner object       | `inner.field` | `[ "objectMember", [ "objectMember", null, "inner"], ["token", "field"] ]` | 
 | Parameter                    | `$field`      | `[ "param", "field" ]`                                                     |
 
-Parameters are maps passed into the query execution runtime, if the field requested does not exist in the parameter map, an error is thrown.
+[Parameters](#Query-parameters) are maps passed into the query execution runtime; if the field requested does not exist in the parameter map, an error is thrown.
 
 Values can be tokens or any literal:
 
@@ -100,11 +100,11 @@ Values can be tokens or any literal:
 
 A literal `token` to the query parser distinguishes bare words from quoted string literals.
 
-Note that the `@abcd` string form and `["ref", "abcd"]` AST form only work in `mixquery`. Note that only the underling ID string is indexed, so the query string `"friend" == "abcd"` is equivalent to `"friend" == @abcd` and works in all cases, while Mix ref values can be used as AST literals: `let comp = ["comparison", "==", "friend", db.makeRef("abcd")]`.
+The `["ref", "abcd"]` AST form only works in `mixquery`. Note that only the underlying ID string is indexed, so the query string `"friend" == "abcd"` is equivalent to `"friend" == @abcd` and works in all cases, while Mix ref values can be used as AST literals: `let comp = ["comparison", "==", "friend", db.makeRef("abcd")]`.
 
 ### Subqueries or Sub "filters"
 
-A Subquery is a nested filter for objects that are linked within another object. Whereas an object-member
+A subquery is a nested filter for objects that are linked within another object. Whereas an object-member
 filter looks at one inner member, a subquery can perform more complicated filters. Subqueries are limited
 to filtering operations, and cannot contain projections.
 
@@ -125,40 +125,60 @@ The AST syntax of a query parameter is:
 ["param", "<parameter name>"]
 ```
 
-Parameterized queries are available in the cloud agent server's [registered query](Cloud-agent-server#post-querywsapp). There is no string syntax yet.
+Parameterized queries are available in the cloud agent server's [registered query](Cloud-agent-server#post-querywsapp), but not the Go DB engine in the platform server.
 
 ### Projections
 
 Projections are the production of a new object from the input. By default, a blank
 projection is just a duplication of the input. By using a projection, the input
-can be narrowed down, or have inner refs expanded. Projections are objects (see above)
+can be narrowed down, or have inner references expanded. Projections are objects (see above)
 with the list of projection members placed within, processed in order, as in:
 
 `{ member1, member2, ... }` or `["object", member1, member2, ... ]`
 
-| Projection Member                                                                                 | String                                          | AST                                                        |
-|---------------------------------------------------------------------------------------------------|-------------------------------------------------|------------------------------------------------------------|
-| Simple Key:Value                                                                                  | `key:value`                                     | `[ "assignMember", key, value ]`                           |
-| A key:value can have a default                                                                    | `key: value ?? "default"`                       | `[ "assignMember", key, value, "default" ]`                |
-| A key without a value duplicates the value from the input, as `key:key`                           | `field` or `"field"`                            | (same as above) `[ "asignMember", key, field ]`            |
-| A bare key with a default                                                                         | `field ?? "default"` or `"field" ?? "default"`  | (same as above) `[ "asignMember", key, field, "default" ]` |
-| Copy all of the input's key values                                                                | `*`                                             | `[ "cloneMembers" ]`                                       |
-| Copy all of the input's key values and descend into all refs                                      | `**`                                            | `[ "cloneMembersWithExpansion" ]`                          |
-| Remove a key from the output                                                                      | `-key`                                          | `[ "removeMember", key ]`                                  |
-| Follow a ref and place a copy of the object into this value                                       | `+key`                                          | `[ "followRef", key ]`                                     |
-| Follow the ref defined by this key and all refs within inner objects with this key, recursively   | `++key`                                         | _                                                          |
+| Projection Member                               | String                    | AST                                           | Mix (`db.map(r -> ___ )`) |
+|-------------------------------------------------|---------------------------|-----------------------------------------------|-----|
+| Simple key:value                                | `key:value`               | `[ "assignMember", "key", value ]`.           | `{key: value}` |
+| A key:value can have a default                  | `key: value ?? "default"` | `[ "assignMember", "key", value, "default" ]` | `{key: withDefault("default", value)}` |
+| Bare key, copies field as-is                    | `field` or `"field"`      | `[ "assignMember", "field", "field" ]`        | `{field: r.field}` |
+| A bare key with a default                       | `field ?? "default"` or `"field" ?? "default"` | `[ "assignMember", "field", "field", "default" ]` | `{field: withDefault("default", r.field}` |
+| Copy all of the input's fields                  | `*`                       | `[ "cloneMembers" ]`                          | `r`
+| Copy all of the input's fields and recursively expand refs | `**`           | `[ "cloneMembersWithExpansion" ]`             | not available |
+| Remove a key from the output                    | `-key`                    | `[ "removeMember", "key" ]`                   | `map.remove("key", r)` |
+| Follow a single ref (with no further expansion) | `+key`                    | `[ "followRef", key ]`                        | `{key: db.deref(r.key)}` |
+| Follow the ref defined by this key and all refs within inner objects with this key, recursively | `++key` | not supported   | not supported |
 
-Example `{_rmx_id, from: {option_id:{*}, price}, name}` corresponds to 
+As an example, `{_rmx_id, from: {option_id:{*}, price}, name}` corresponds to
+
 ```
-[ "object"
-  , ["assignMember", "_rmx_id", [ "token", "_rmx_id"]]
-  , [ "assignMember", "from", 
+[ "object",
+  ["assignMember", "_rmx_id", [ "token", "_rmx_id"]],
+  [ "assignMember", "from", 
     [ "object",
-      [ "assignMember", "price", ["token", "price"] ],
-      [ "assignMember", "option_id", ["object", ["cloneMembers"]]] ] ]
-  , ["assignMember", "name", [ "token", "name"]]
+      [ "assignMember", "option_id", ["object", ["cloneMembers"]]],
+      [ "assignMember", "price", ["token", "price"]]
+    ],
+  ["assignMember", "name", [ "token", "name"]]
 ]
 ```
+
+Map values in projection expressions can be either literals, input fields, or more complicated expressions involving both. In a value expression string, `field`, `.field`, and `."field"` all refer to the value of the key `"field"` in the input, but `"field"` is the literal string `"field"`.
+
+Some example projections applied to `{"first_name": "Vijay", "last_name": "Chakravarthy"}`:
+
+| Projection (as string) | Output |
+|------------------------|--------|
+| `{ first_name }`       | `{ "first_name": "Vijay" }` |
+| `{ "first_name" }`     | `{ "first_name": "Vijay" }` |
+| `{ .first_name }`      | `{ "first_name": "Vijay" }` |
+| `{ ."first_name" }`    | `{ "first_name": "Vijay" }` |
+| `{ first: first_name }`      | `{ "first": "Vijay" }` |
+| `{ first: .first_name }`     | `{ "first": "Vijay" }` |
+| `{ first: ."first_name" }`   | `{ "first": "Vijay" }` |
+| `{ first: "first_name" }`    | `{ "first": "first_name" }` |
+| `{ * }` | `{ "first_name": "Vijay", "last_name": "Chakravarthy" }` |
+| `{ *, -first_name }` | `{ "last_name": "Chakravarthy" }` |
+
 
 ### Aggregations
 
@@ -172,7 +192,7 @@ can then be further aggregated, projected, or filtered.
 
 ### Calculations
 
-Projected Values can also be calculations, which are expressions that are computed
+Projected values can also be calculations, which are expressions that are computed
 at time of projection. Calculations in the AST are wrapped in a list:
 
 `[ "calculation", calc ]`
@@ -192,4 +212,4 @@ at time of projection. Calculations in the AST are wrapped in a list:
 * note 4: operations with 2 floats result in a float
 * note 5: operations with 1 integer and 1 float result in a float
 * note 6: concatenation is defined for strings, lists, and maps with the `+` operator. 
-* note 7: all other combinations of types and operators are undefined
+* note 7: all other combinations of types and operators result in `undefined`
