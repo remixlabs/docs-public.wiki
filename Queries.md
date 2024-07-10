@@ -40,6 +40,19 @@ $> curl -H "Authorization: Bearer $AMP_TOKEN" https://example.remixlabs.com/a/my
 
 (Passing the raw output to `jq` is often helpful.)
 
+The AST corresponding to this query is:
+
+```
+[
+  ["comparison", "==", "entity", "person"],
+  [
+    "object",
+    ["assignMember", "first_name", ...],
+// TODO
+  ]
+]
+```
+
 Finally, there is another way to express this query in Mix: via the "rewriting" feature. An unevaluated query object can have additional filters or projections applied to it via `db.filter` and `db.map`:
 
 ```
