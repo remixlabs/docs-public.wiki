@@ -85,7 +85,7 @@ The HTTP query API is fairly straightforward, but the Mix experience has more su
 
 ### Sources
 
-When constructing a Mix query, the basic pattern is `source |> query_element |> query_element |> output_fn`. A "source" is a function that returns a `db.query` value, a query element maps a query to another query, and finally an output function causes the final query to be evaluated.
+When constructing a Mix query, the basic pattern is `source |> processor |> processor |> output_fn`. A "source" is a function that returns a `db.query` value, a processor adds another filter or transformation to the query, and finally an output function causes the final query to be evaluated.
 
 Sources are:
 
@@ -93,9 +93,11 @@ Sources are:
  - `db.all(dbConfig)`: same as `db.head` but also includes old versions
  - `db.query(dbConfig, queryStr)`: start with an arbitrary string query; `""` is an empty query matching everything, so `db.query(null, "")` is equivalent to `db.head()`
 
-There are many kinds of query elements, which can be divided by whether or not they can be processed by the database engine. Elements that can't be handled at the database layer are executed in Mix. Whether certain expressions can be processed by the database layer may not be known until runtime, in which case both versions can be provided.
+### Processors
 
-The most direct way to express query elements is by passing an AST element to `db.process`:
+There are many kinds of processors, which can be divided by whether or not they can be processed by the database engine. Processors that can't be handled at the database layer are executed in Mix. Whether certain expressions can be processed by the database layer may not be known until runtime, in which case both versions can be provided.
+
+The most direct way to express processors is by passing an AST element to `db.process`:
 
 ```
 db.head() |> db.process(query.eq("entity", "person")) |> db.first
@@ -115,65 +117,72 @@ db.head() |> db.process(query.eq("entity", "person")) |> db.postprocess(stream.m
 
 Note that once a post-processing step has been added, only post-processing elements are allowed, so that ordering can be maintained.
 
-### Processors
-
-Typically, processors consist of filters and projections, but can also include any other code. Remember, that we can only accelerate certain processors by generating a fast db query. If a processing pipeline contains parts that cannot be accelerated, the acceleration stops at the first pipeline element that is unsupported (and the rest of the pipeline is executed by evaluating it for every record). There are also partially supported elements - in this case, only some aspects can be used for acceleration, but because some postprocessing is needed, no further pipeline elements can be sped up.
-
-For example,
-```
-db.head() |> db.filter(.name == "John") |> db.sort(.age) |> db.map(.dateOfBirth)
-````
-can pass the `.name == "John"` filter to the database to quickly get all the records matching it. The rest of the pipeline cannot be executed by the AMP db, and instead the data is loaded into the Mix session, and the sorting and projection is done in Mix.
-
-Another example:
-```
-db.head() |> db.filter(.name == "John" && .age > 18) |> db.filter(.group == "mixers")
-```
-Here, the `age` filter is unsupported but the filtering of `name` can actually be accelerated. Because the first filter contains partially unsupported conditions, the second filter is not accelerated, although this type of filtering is generally supported.
-
-### Accelerated processors
-
-What we can currently accelerate for AMP databases:
- - filters using `==` on strings, booleans, and `null`, using the form `.field == <literal>`
- - filters combined with AND (`&&`) and OR (`||`), and in some cases NOT (`not`)
- - filters using LIKE (`string.like` or `string.rlike`) when the pattern is a literal string not starting with a wildcard (e.g. `select(string.like(.field, "prefix%"))`). The filter is only partially accelerated when there is a second wildcard
-
-The filters can only use the fields on the first level of nesting (when there are inner records).
-
-There is no support for projections yet.
-
-### Dynamic acceleration
-
-The decision whether an expression can be accelerated is made at runtime. Although the compiler scans the source code for expressions that could be rewritten to fast db queries, it doesn't decide yet whether to actually do so. In other words, the compiler always generates code for both cases - a generator for the db query, and some fallback code if the query wouldn't be right. First at runtime, AMP figures out what to do.
-
-This method has one big advantage: you can write functions that return queries. For example:
+If it is uncertain whether an AST expression can be handled by the DB, e.g., comparison to a value coming from user input or a binding of type `data`, there is `db.processWithFallback`:
 
 ```
-def queryNameIs = ((name, q) -> q |> db.filter(.name == name))
+db.head() |> db.processWithFallback(query.eq("first_name", some_connected_value), stream.filter(r -> r.first_name === some_connected_value)) |> db.processWithFallback(some_projection) |> db.first
 ```
 
-Now, you can include this function in your query processor, like
+Note that only post-processing, or `processWithFallback`, is allowed once a fallback path has been provided.
+
+### Filter/map rewriting
+
+Writing out AST can be unwieldy, so for user-written queries, a "query rewriting" feature of the compiler allows the direct application of Mix functions in the query pipeline:
 
 ```
-head |> queryNameIs("John")
+db.head() |> db.filter(r -> r.entity == "person") |> db.map(r -> {first_name: r.first_name, last_name: r.last_name, name: r.first_name + " " + r.last_name}) |> db.toArray
 ```
 
-and this is accelerated in the same way as if you put the `db.filter` expression there directly.
+In addition to `db.filter` and `db.map`, there are `db.filterWithFallback` and `db.mapWithFallback`. Unlike `db.processWithFallback`, they still only take a single Mix-function argument, with the compiler generating both paths.
 
-### Debugging acceleration
-
-`amp` outputs some debug lines when started with flags 8 (i.e. `bin/amp --flags=8`).
-
-## The query language of the AMP database
-
-The syntax has some similarity to Mix, but is not a subset. It is a `|`-delimited pipeline (i.e. we use `|` instead of `|>`), and without source, e.g.
 ```
-query(null, "name == John | hobbies contains \"Cooking\" | { name, age }")
+db.head() |> db.filterWithFallback(r -> r.entity == some_connected_value) |> db.mapWithFallback(r -> {first_name: r.first_name, last_name: r.last_name, name: r.first_name + " " + r.last_name}) |> db.toArray
 ```
 
-Filters and projections (in `{...}`) can come in any order, but it is recommended to filter first and project later. As for Mix queries, there is a record-by-record style of execution, and the db engine falls back to it when there is no fast path.
+Finally, note that you can simplify a bit more because `filter` and `map` also accept "record expressions" where the function is implied and field access is represented by a leading period:
 
-See https://github.com/remixlabs/docs-internal/wiki/Queries for an overview.
+```
+db.head() |> db.filter(.entity == "person") |> db.map({first_name: .first_name, last_name: .last_name, name: .first_name + " " + .last_name}) |> db.toArray
+```
+
+### Output functions
+
+The simplest thing to do with a query result is turn it into an array:
+
+```
+db.head() |> db.filter(r -> r.entity == "person") |> db.toArray
+```
+
+But you can also convert to a stream with `db.toStream`, which lazily materializes individual results. This can give better performance if the next step in processing may not consume all the results, or if it only processes them into an aggregated result so that streaming one at a time reduces memory consumption.
+
+`db.first` returns just the first result (if there are no result, it raises a runtime error), and `db.length` gives the overall length of the result stream.
+
+## Performance considerations
+
+Query processing steps can be performed in three ways, in increasing order of performance cost:
+
+1. Querying the database index (without looking at the records themselves)
+2. Inspecting or modifying records read out of the full record store
+3. Filtering or modifying records in Mix after they are passed back to the VM (this can happen when using `db.postprocess` or filter/map with fallback)
+
+Operations that can be done with the index:
+
+* comparisons (`==`/`!=`/`<`/`<=`/`>`/`>=`) on strings, refs, booleans, and `null`, plus certain standard library types with indexing defined, like the types in the `calendar` module (specifically, case types whose argument is a map with an `_rmx_index` field)
+* string prefix tests (`string.hasPrefix("foo", .field)`)
+* string contains (`string.contains("text", .field)`)
+* `in`/`all in` array comparisons for indexed elements
+* sorts and groupings on string/ref fields (bug: these treat all non-string/ref values encountered as `undefined`)
+* boolean combinations of indexable terms (and/or/not)
+* arbitrary nesting that bottoms out in a supported operation, eg, `.friend.neighbor.name == "fred"` (this works for either nested maps in a single record, or for references across multiple records)
+
+Note that all the string operations are case-sensitive.
+
+Operations that can be done in the DB engines but not the index:
+
+* comparisons to more general Mix types like numbers,  lists, maps, and arbitrary case types
+* boolean `not` and `or` with a non-indexable part (`and`s can be split into an indexable part and a non-indexable part)
+
+Anything else is done in Mix.
 
 ### Filters
 
@@ -212,14 +221,4 @@ A few special functions are defined:
 ```
 > out cell q = db.query(null, "entity == person | group(\"role\") | group(\"title\") | count()")
 q = [{"role": "peon", "title": "Underling", count: 25}, {"role": "supervisor", "title": "CEO", "count": 1}, {"role": "supervisor", "title": "Manager", "count": 5}]
-```
-
-## Connection objects
-
-The first parameter of the `query` function is the connection object. This should be `null` for selecting the default database `main`. Other values include:
- - `{"type": "rmx", "db": "dbname"}`: queries the db `dbname`
-
-Example:
-```
-query({"type":"rmx", "db":"my-inmem-db"}, "name == \"John\"")
 ```
