@@ -79,11 +79,11 @@ This is described as "rewriting" because the Mix compiler takes Mix code and rew
 
 A powerful extension of the rewriter is being able to include arbitrary Mix expressions that are not supported by the index or DB engine, but can be executed as Mix code. In this case, the DB engine does as much of the query as it can, then streams the results into the Mix VM, where further filtering/mapping can be done. To take advantage of this, use `db.filterWithFallback` and `db.mapWithFallback`; the non-fallback versions will give a compilation error if an expression is passed that cannot be handled by the DB engine.
 
-## More on querying in Mix
+# More on querying in Mix
 
 The HTTP query API is fairly straightforward, but the Mix experience has more subtleties. Whereas an HTTP query is tied to a particular database by the URL, a Mix query can access multiple databases, as described in the [kinds of databases](https://github.com/remixlabs/docs-public/wiki/mix-stdlib-db#kinds-of-databases) section of the `db` wiki page. Mix execution takes place in the context of a particular "app", which corresponds to the database the executable was loaded from, and that saves and queries default to using. `db.query(null, query_string)` queries this database (also called the "main db", `db.mainDB` and `null` are both aliases for it). You can also access other apps' databases (with permission), local or global in-memory database, or remote databases over HTTP: see the `db` wiki page for details.
 
-### Sources
+## Sources
 
 When constructing a Mix query, the basic pattern is `source |> processor |> processor |> output_fn`. A "source" is a function that returns a `db.query` value, a processor adds another filter or transformation to the query, and finally an output function causes the final query to be evaluated.
 
@@ -93,7 +93,7 @@ Sources are:
  - `db.all(dbConfig)`: same as `db.head` but also includes old versions
  - `db.query(dbConfig, queryStr)`: start with an arbitrary string query; `""` is an empty query matching everything, so `db.query(null, "")` is equivalent to `db.head()`
 
-### Processors
+## Processors
 
 There are many kinds of processors, which can be divided by whether or not they can be processed by the database engine. Processors that can't be handled at the database layer are executed in Mix. Whether certain expressions can be processed by the database layer may not be known until runtime, in which case both versions can be provided.
 
@@ -125,7 +125,7 @@ db.head() |> db.processWithFallback(query.eq("first_name", some_connected_value)
 
 Note that only post-processing, or `processWithFallback`, is allowed once a fallback path has been provided.
 
-### Filter/map rewriting
+## Filter/map rewriting
 
 Writing out AST can be unwieldy, so for user-written queries, a "query rewriting" feature of the compiler allows the direct application of Mix functions in the query pipeline:
 
@@ -145,7 +145,7 @@ Finally, note that you can simplify a bit more because `filter` and `map` also a
 db.head() |> db.filter(.entity == "person") |> db.map({first_name: .first_name, last_name: .last_name, name: .first_name + " " + .last_name}) |> db.toArray
 ```
 
-### Output functions
+## Output functions
 
 The simplest thing to do with a query result is turn it into an array:
 
@@ -165,7 +165,7 @@ Query processing steps can be performed in three ways, in increasing order of pe
 2. Inspecting or modifying records read out of the full record store
 3. Filtering or modifying records in Mix after they are passed back to the VM (this can happen when using `db.postprocess` or filter/map with fallback)
 
-Operations that can be done with the index:
+### Operations that can be done with the index
 
 * comparisons (`==`/`!=`/`<`/`<=`/`>`/`>=`) on strings, refs, booleans, and `null`, plus certain standard library types with indexing defined, like the types in the `calendar` module (specifically, case types whose argument is a map with an `_rmx_index` field)
 * string prefix tests (`string.hasPrefix("foo", .field)`)
@@ -177,48 +177,21 @@ Operations that can be done with the index:
 
 Note that all the string operations are case-sensitive.
 
-Operations that can be done in the DB engines but not the index:
+### Operations that can be done in the DB engines but not the index
 
 * comparisons to more general Mix types like numbers,  lists, maps, and arbitrary case types
 * boolean `not` and `or` with a non-indexable part (`and`s can be split into an indexable part and a non-indexable part)
 
-Anything else is done in Mix.
+### Operations done in Mix
 
-### Filters
+Everything else.
 
- - Comparisons of the form `field == literal`, which run at full speed for strings, booleans, and `null`. Note that the syntax parses quoted strings on the left-hand side as field names like unquoted strings (i.e. `"name" == John` is like `name == John`), and unquoted strings on the right-hand side are recognized as strings.
- - Comparisons with `!=` also work, as well as the usual inequalities (`<`, `<=`, `>`, `>=`). Other than `==` and `!=`, comparisons are not indexed -- queries with *only* these comparisons will be quite slow.
- - logic with `&&` (or `and`), `||` (or `or`), `!` (or `not`) is also supported
- - Prefix search: `field like "prefix"`
- - List member search: `field contains literal`
- - Search member list: `field in [match1, match2, ...]`
- - Field is present with any value (including `null`): `field exists`
- - Restrict the history: `after "<hash>"`
 
-Note that there are a couple of keywords (including `true`, `false`, `null`, and the operators above), and quotes need to be used when the field name or string literal conflicts with one of the keywords.
+# Including history
 
-### Projections
+The Remix database includes the full history of every record. There are two kinds of records that don't normally show up in queries: old versions (which are "superseded" by newer ones with the same `_rmx_id`), and "tombstones" marking the deletion of a particular `_rmx_id`. A tombstone record isn't superseded (it's the current version of that record), but it only includes metadata fields like `_rmx_id` and `_rmx_last_modified_at`.
 
- - Simple projections like `{ name }`, but you can also precede the field name with a dot: `{ .name }`. Quoted names are allowed, too, but quoted strings must use the `."a name"` dot syntax.
- - Projections can rename fields: `{ newName : name }`
- - Deep projections: like `{ gname: .group.name }` (the group field value can either be a map or a ref)
- - Copy all fields: `{ * }`
- - All fields, recursively expanding all refs: `{ ** }`
- - Remove a field from the copy with `-`: `{ *, -age }`
- - Create a sub record: `{ name, group: { name: gname }}`
- - Follow a reference explicitly with `+`: `{name, gname: (+group).name}` (works like a regular deep projection, in the case where the group field is a plain string ID, not a ref. A ref looks like `"{ref}123"`; if you had `{"group": "123"}` you could use the plus form.)
- - Recursively expand a specific field: `{ ++nodes }` (Expands the `nodes` field if it is a ref or list of refs, then recursively does the same on the child records. All other fields are treated like `{*}`.)
+In an HTTP query, the query param `includeHistory=true` includes old versions and `includeDeleted=true` includes tombstones. In Mix, you can include old versions with the processor `db.includeSuperseded(true)` or by using `db.all()` as the source of the query, and you can include tombstones with `db.includeDeleted(true)`.
 
-Parentheses are allowed in both filters and projections.
+Note that in either case, tombstones are tricky because, lacking content fields, they usually will _not_ match a query for the original records even if you ask for `includeDeleted`. To get tombstones, you usually need to query on `_rmx_id`, _or_ follow the ref `_rmx_previous`: `db.filter(._rmx_deleted == true && ._rmx_previous.entity == "person")` will match the tombstones of people records, and you can follow the ref in the projection part as well: `db.map({name: ._rmx_previous.name})`.
 
-### Special functions
-
-A few special functions are defined:
-
-- `group("<field>")` groups and orders query results by the field given.
-- `count()` reduces the results to a single record holding a count. If it follows a grouping action, each group is counted separately, and the result records include the field(s) grouped on. Eg:
-
-```
-> out cell q = db.query(null, "entity == person | group(\"role\") | group(\"title\") | count()")
-q = [{"role": "peon", "title": "Underling", count: 25}, {"role": "supervisor", "title": "CEO", "count": 1}, {"role": "supervisor", "title": "Manager", "count": 5}]
-```
