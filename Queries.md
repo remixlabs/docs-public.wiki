@@ -47,11 +47,26 @@ The AST corresponding to this query is:
   ["comparison", "==", "entity", "person"],
   [
     "object",
-    ["assignMember", "first_name", ...],
-// TODO
+    ["assignMember", "first_name", ["token", "first_name"]],
+    ["assignMember", "last_name", ["token", "last_name"]],
+    ["assignMember", "name", ["calculation", ["arithmetic", "+", ["calculation", ["arithmetic", "+", ["token", "first_name"], " "]], ["token", "last_name"]]]]
   ]
 ]
 ```
+
+The literal value of the AST can be passed in Mix like:
+
+```
+db.head() |> db.processPipeline([["comparison", "==", "entity", "person"], ["object", ...]]) |> db.toArray
+```
+
+Or you can construct it with methods from the the `query` module:
+
+```
+db.head() |> db.processPipeline([query.eq("entity", "person"), query.object([query.assignMember("first_name", query.objectMember(null, "first_name")), query.assignMember("first_name", query.objectMember(null, "first_name")), ["calculation", ...]])) |> db.toArray
+```
+
+(Note that the `calculation` AST is not implemented in `query` yet.)
 
 Finally, there is another way to express this query in Mix: via the "rewriting" feature. An unevaluated query object can have additional filters or projections applied to it via `db.filter` and `db.map`:
 
@@ -64,16 +79,41 @@ This is described as "rewriting" because the Mix compiler takes Mix code and rew
 
 A powerful extension of the rewriter is being able to include arbitrary Mix expressions that are not supported by the index or DB engine, but can be executed as Mix code. In this case, the DB engine does as much of the query as it can, then streams the results into the Mix VM, where further filtering/mapping can be done. To take advantage of this, use `db.filterWithFallback` and `db.mapWithFallback`; the non-fallback versions will give a compilation error if an expression is passed that cannot be handled by the DB engine.
 
-## Mix queries
+## More on querying in Mix
 
-**You need to import the `db` module!**
+The HTTP query API is fairly straightforward, but the Mix experience has more subtleties. Whereas an HTTP query is tied to a particular database by the URL, a Mix query can access multiple databases, as described in the [kinds of databases](https://github.com/remixlabs/docs-public/wiki/mix-stdlib-db#kinds-of-databases) section of the `db` wiki page. Mix execution takes place in the context of a particular "app", which corresponds to the database the executable was loaded from, and that saves and queries default to using. `db.query(null, query_string)` queries this database (also called the "main db", `db.mainDB` and `null` are both aliases for it). You can also access other apps' databases (with permission), local or global in-memory database, or remote databases over HTTP: see the `db` wiki page for details.
 
 ### Sources
 
+When constructing a Mix query, the basic pattern is `source |> query_element |> query_element |> output_fn`. A "source" is a function that returns a `db.query` value, a query element maps a query to another query, and finally an output function causes the final query to be evaluated.
+
 Sources are:
- - `db.head()`: the head revision of the default database `main`, which only includes the latest version of any record
- - `db.all()`: all records of the default database `main`, including old versions of the records
- - `query(dbname, q)`: a string query `q` sent to the database `dbname`. For AMP-backed databases, this only selects the head revision of the data. The empty string does not filter anything, so `head = query("main","")`. String queries can be the source part of a Mix query.
+
+ - `db.head(dbConfig)`: an empty query returning all (current) records. `db.head()` is equivalent to `db.head(null)`, i.e., the main DB
+ - `db.all(dbConfig)`: same as `db.head` but also includes old versions
+ - `db.query(dbConfig, queryStr)`: start with an arbitrary string query; `""` is an empty query matching everything, so `db.query(null, "")` is equivalent to `db.head()`
+
+There are many kinds of query elements, which can be divided by whether or not they can be processed by the database engine. Elements that can't be handled at the database layer are executed in Mix. Whether certain expressions can be processed by the database layer may not be known until runtime, in which case both versions can be provided.
+
+The most direct way to express query elements is by passing an AST element to `db.process`:
+
+```
+db.head() |> db.process(query.eq("entity", "person")) |> db.first
+```
+
+Multiple elements can be added this way:
+
+```
+db.head() |> db.process(query.eq("entity", "person")) |> db.process(query.eq("first_name", "Vijay")) |> db.process(query.object([query.assignMember("first", query.objectMember(null, "first_name"))])) |> db.first
+```
+
+Arbitrary Mix post-processing can be added:
+
+```
+db.head() |> db.process(query.eq("entity", "person")) |> db.postprocess(stream.map(r -> {first_name: string.lowercase(r.first_name)})) |> db.first
+```
+
+Note that once a post-processing step has been added, only post-processing elements are allowed, so that ordering can be maintained.
 
 ### Processors
 
