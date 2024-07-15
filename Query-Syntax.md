@@ -54,9 +54,9 @@ membership of a key (note that either form of the opcode is allowed in the AST):
 | Operation                                                        | Opcode                         | String                 | AST | Mix |
 |------------------------------------------------------------------|--------------------------------|------------------------|-----|-----|
 | `in` - any value in the key is a member of the array              | `in`, `featuresOne`            | `key in [...]`         | `["comparison", "in", key, [...] ]`       | `array.featuresOne(r.key, [...])` |
-| `all in` - the values of the key include all members of the array | `all in`, `featuresAll`        | `key all in [...]`     | `["comparison", "all_in", key, [...] ]`   | `array.featuresAll(r.key, [...])` |
-| `not in` - the value of the key is not a member of the array      | `not in`, `notFeaturesOne`     | `key not in [...]`     | `["comparison", "not_in", key, [...] ]`   | `not array.featuresOne(r.key, [...])` |
-| `not all in` - no values of the key are members of the array      | `not all in`, `notFeaturesAll` | `key not all in [...]` | `["comparison", "not_all_in", key, [...]` | `not array.featuresAll(r.key, [...])` |                     
+| `all in` - the values of the key include all members of the array | `all_in`, `featuresAll`        | `key all in [...]`     | `["comparison", "all_in", key, [...] ]`   | `array.featuresAll(r.key, [...])` |
+| `not in` - the value of the key is not a member of the array      | `not_in`, `notFeaturesOne`     | `key not in [...]`     | `["comparison", "not_in", key, [...] ]`   | `not array.featuresOne(r.key, [...])` |
+| `not all in` - no values of the key are members of the array      | `not_all_in`, `notFeaturesAll` | `key not all in [...]` | `["comparison", "not_all_in", key, [...]` | `not array.featuresAll(r.key, [...])` |                     
 
 And, of course, the standard `and`, `or`, and `not` operators (also spelled `&&`, `||`, and `!`, but only `&&`/`||`/`not` are allowed in Mix) -
 
