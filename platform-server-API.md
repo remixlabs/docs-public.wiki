@@ -259,6 +259,13 @@ Msgpack file.
 * `orig`: [required] name of source app
 * `bare`: [bool, default=false] whether to only include the app metadata
 
+#### `reindex`
+
+Performs an in-place reindexing of the database. The records themselves are
+unchanged, but the index is completely rebuilt.
+
+* `orig`: [required] name of app
+
 #### `remote-export`
 
 Same as `export`, but instead of returning a ZIP file we upload it to a
