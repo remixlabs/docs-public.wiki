@@ -125,7 +125,7 @@ You can use AST nodes in three ways:
  - Inside a `db.map` you can use any of the AST nodes for projections. Again, `db.eval` must be called with the AST node.
  - Run them directly using `db.process`
 
-See the [stdlib-db wiki](stdlib-db) page for more details.
+See the [stdlib-db wiki](mix-stdlib-db) page for more details.
 
 ## Map constructors
 
