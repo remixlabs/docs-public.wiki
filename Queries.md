@@ -5,6 +5,7 @@ Every Remix runtime has a set of one or more associated databases, which can be 
 * [db stdlib module](mix-stdlib-db): using the `db` module to interact with databases in Mix
 * [query stdlib module](mix-stdlib-query): using the `query` module to construct query AST
 * [platform server API](platform-server-api#Queries): querying the platform server via HTTP
+* [agent server queries (internal wiki)](https://github.com/remixlabs/docs-internal/wiki/Cloud-agent-server#post-querywsapp): registering queries in the cloud agent server
 
 At a high level, a Remix database consists of a linear record store and an associated index. Records are untyped and can include any "serializable" Mix data (the Mix `data` type). This includes the usual JSON types, as well as database references and case types like dates and times from the `calendar` module. The indexing is dynamic and automatic: there is no user control over which fields are indexed. Every field that can be indexed is (more on this below). In addition to selecting specific records (a "filter"), a query can include functions that modify the record stream ("projections"). For example, a typical projection selects out a few fields and provides default values.
 
@@ -18,7 +19,7 @@ In Mix, the final result is a stream of (potentially modified) database records 
 
 # Overview: Ways to query
 
-Each Remix runtime includes a DB engine, which implements query operations in terms of a [query AST](query-syntax). Either in Mix or over HTTP, you can specify this AST directly as JSON. Mix and HTTP queries both also support a string syntax that can be parsed to AST. For simple queries this is often simplest, but it adds unnecessary overhead, and should never be used with user-provided input, to avoid quoting/injection issues. Finally, in Mix there is also a "query rewriting" feature, where the compiler attempts to turn normal Mix functions into query elements. With this approach you can write queries in Mix almost identically to how they would be expressed as filters/projections of plain data.
+Each Remix runtime includes a DB engine, which implements query operations in terms of a [query AST](query-syntax). Either in Mix or over HTTP, you can specify this AST directly as JSON. Registered queries in the [agent server](https://github.com/remixlabs/docs-internal/wiki/Cloud-agent-server#post-querywsapp) are specified only with the AST. Mix and HTTP queries both also support a string syntax that can be parsed to AST. For simple queries this is often simplest, but it adds unnecessary parsing overhead, and should never be used with user-provided input, to avoid quoting/injection issues. Finally, in Mix there is also a "query rewriting" feature, where the compiler attempts to turn normal Mix functions into query elements. With this approach you can write queries in Mix almost identically to how they would be expressed as filters/projections of plain data.
 
 Here is a simple example, executed several different ways: querying for records with `entity` of `person`, extracting their `first_name` and `last_name` fields, and adding a `name` field that joins them. The corresponding query string is `"entity" == "person" | { first_name, last_name, name: first_name + " " + last_name}`.
 
