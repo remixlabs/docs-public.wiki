@@ -273,6 +273,7 @@ specified remote URL.
 
 * `orig`: [required] name of source app
 * `dest`: [required] URL to upload to
+* `method`: [default=POST] HTTP method to use
 * `pred`: query string to apply
 * `sup`: [bool, default=false] include superseded records (old versions)
 * `del`: [bool, default=false] include deleted records
@@ -287,7 +288,9 @@ specified remote URL.
 
 * `orig`: [required] name of source app
 * `dest`: [required] URL to upload to
+* `method`: [default=POST] HTTP method to use
 * `bare`: [bool, default=false] whether to only include the app metadata
+* `gzip`: [bool, default=false] whether to gzip the file
 
 Any headers in the form `X-Remote-Foo` will be passed to the remote endpoint
 with the `X-Remote-` prefix removed.
@@ -389,9 +392,9 @@ param.
 #### `/x/apps/remote-export`
 
 Same as `/x/apps/export`, but instead of returning a .remix file we upload it to
-a specified remote URL. Only `POST` requests with manifest in the body are
-supported. The same `includeDebug` query parameter as for `/x/apps/export` is
-supported.
+a specified remote URL. Only `POST` or `PUT` requests with a manifest in the body are
+supported; the method for the remote request is taken from the incoming request.
+The same `includeDebug` query parameter as for `/x/apps/export` is supported. 
 
 * `url`: [required] URL to upload to
 
