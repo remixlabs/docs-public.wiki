@@ -1,5 +1,7 @@
 # Standard library - `vm`
 
+PR1831: A few functions were moved to `compilerREPL`.
+
 ```
 // VM statistics
 def memstats : null -> data
@@ -62,17 +64,8 @@ def outputFind : string -> option(string) -> stream(output) ->
 def forwardOutput : appstate -> connector -> null
 
 // Additional VMs - send code
-def sendCodeFromCompilerResult : appstate -> connector -> compiler.mixc_session ->
-                                 option(string) -> bool ->
-                                 compiler.mixc_result(null)
-def sendCodeFromCompiler : appstate -> connector -> compiler.mixc_session ->
-                           option(string) -> bool -> null
-
-// Additional VMs - REPL
-def evalResult : appstate -> connector -> compiler.mixc_session ->
-                 option(string) -> array(string) -> compiler.mixc_result(null)
-def eval : appstate -> connector -> compiler.mixc_session -> option(string) ->
-           array(string) -> null
+def sendCode : appstate -> connector -> array(compiler.libraryAtTopic) ->
+               compiler.executableAtTopic -> option(string) -> bool -> null
 
 // Additional VMs - interactions
 def load : appstate -> connector -> string -> array(data) -> null
