@@ -2,6 +2,8 @@
 
 ```
 module compilerLib
+  // Since PR1831
+
   // Types
   //
   // `library`, `libraryInDB` and `libraryAtTopic` are defined in the module `compiler`:
