@@ -246,4 +246,63 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
  - second, it is checked whether the lib was found in the db at session creation time
  - third, the stdlib is, if needed, freshly obtained from the compiler
 
+## Remove published libs and exes
+```
+  def removeLibrary : appstate -> compiler.pubConfig -> compiler.libraryAtTopic -> null
+  def removeExecutable : appstate -> compiler.pubConfig -> compiler.executableAtTopic -> null
+  def removeSharedLibsNoLongerRequired : appstate -> compiler.pubConfig ->
+                                       array(compiler.executable) ->
+                                       array(compiler.executable) -> null
+```
 
+`removeLibrary` and `removeExecutable` compute the right topic path for the lib or exe, and remove it from there.
+
+`removeSharedLibsNoLongerRequired(appstate, pc, keepExes, delExes)`: removes libraries that are required by `delExes` except that libraries required by `keepExes` are kept as-is.
+
+## Getting the standard library
+```
+  def getStdlibPropsRes : appstate -> session -> res(compiler.library)
+  def getStdlibProps : appstate -> session -> compiler.library
+  def publishStdlibRes : appstate -> session -> res(compiler.libraryAtTopic)
+  def publishStdlib : appstate -> session -> compiler.libraryAtTopic
+  def saveStdlibRes : appstate -> session -> res(compiler.libraryInDB)
+  def saveStdlib : appstate -> session -> compiler.libraryInDB
+```
+
+`getStdlibProps(appstate, s)`: get the stdlib without code from the compiler.
+
+`publishStdlib(appstate, s)`: publish the code of the stdlib at a session-specific topic.
+
+`saveStdlib(appstate, s)`: save the lib including code into the db.
+
+## Sending Mix code to the compiler
+```
+  def compilePhrasesRes : appstate -> session -> array(string) -> res(null)
+  def compilePhrases : appstate -> session -> array(string) -> null
+  def compileModulesRes : appstate -> session -> map(string) -> res(null)
+  def compileModules : appstate -> session -> map(string) -> null
+```
+
+`compilePhrases(appstate, s, phrases)`: sends an array of Mix `phrases` to the session `s`.
+
+`compileModules(appstate, s, modules)`: sends a map of Mix `modules` to the session `s`.
+
+## Requesting compiled code
+```
+  def publishLibraryRes : appstate -> session -> res(compiler.libraryAtTopic)
+  def publishLibrary : appstate -> session -> compiler.libraryAtTopic
+  def saveLibraryRes : appstate -> session -> res(compiler.libraryInDB)
+  def saveLibrary : appstate -> session -> compiler.libraryInDB
+  def publishExecutableRes : appstate -> session -> res(compiler.executableAtTopic)
+  def publishExecutable : appstate -> session -> compiler.executableAtTopic
+  def saveExecutableRes : appstate -> session -> res(compiler.executableInDB)
+  def saveExecutable : appstate -> session -> compiler.executableInDB
+```
+
+`publishLibrary(appstate, s)`: publish the compiled code at a session-specific topic as library.
+
+`saveLibrary(appstate, s)`: save the compiled code to the db as library.
+
+`publishExecutable(appstate, s)`: publish the compiled code at a session-specific topic as executable.
+
+`saveExecutable(appstate, s)`: save the compiled code to the db as executable.
