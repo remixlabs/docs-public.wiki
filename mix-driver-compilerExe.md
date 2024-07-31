@@ -177,6 +177,8 @@ module end
 
 On success, the reference to the newly created executable is returned.
 
+**This function so far requires an FFI that is only implemented by amp, but not by other environments, in particular not in the browser.**
+
 Example:
 ```
 > let m = compilerLib.scanMap(db.mainDB, "myapp", "");
