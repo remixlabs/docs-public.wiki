@@ -142,4 +142,44 @@ The type `options` describes the compiler options:
  - `lib_autoExport`: whether to export any defs and cells of the library. If true, all non-private defs and cells are visible and usable from outside. If false, none of the defs and cells are visible.
  - `lang_warnings`: which warnings to emit
  - `lang_infos`: whether to emit messages which defs and cells have been defined
- - `link_static`: whether to executable will be statically linked
+ - `link_static`: whether the executable will be statically linked
+
+The type `config` describes the session configuration:
+ - `app`: which app is being compiled. This is mainly used for populating the `app` field of libraries and executables.
+ - `variant`: the variant (e.g. "" for QCode)
+ - `libFilter`: if set, only libraries in the db are visible to the current session when they fulfil this condition. The condition is `some([ name, value ])` meaning that only db records are visible where a field `name` has the passed `value`.
+ - `sendAllLibVersions`: there are occasionally several versions of a particular lib, distinguished by a version number. If this setting is false, only the library with the highest version number is visible in the compiler session. If true, all libraries are visible.
+
+The type `session` is used for instances of compiler sessions.
+
+The type `res(T)` is a special `result`-like type wrapping values of type `T`. Error messages are available in structures form. Log messages accumulate.
+
+## Constructors
+```
+  def options : null -> options
+  def config : null -> config
+```
+
+`options()` and `config()` return the defaults for the `options` and `config` types, resp.
+
+## Result combinators
+```
+  def success : string -> S -> res(S)
+  def simpleError : string -> string -> res(S)
+  def andThen : (S -> res(T)) -> res(S) -> res(T)
+  def resMap : (S -> T) -> res(S) -> res(T)
+  def resConcat : array(res(T)) -> res(array(T))
+  def getPayload : res(T) -> T
+```
+
+`success(lastRequest, v)`: wraps the value `v`. The `lastRequest` string can also be set.
+
+`simpleError(lastRequest, msg)`: is an error message
+
+`andThen(f, r)`: if `r` is successful, `f` is called with the wrapped value. If `r` is an error, `f` is NOT called.
+
+`resMap(f, r)`: maps the wrapped value of `r` with `f`
+
+`resConcat(a)`: concatenates the results of an array `a`. If there is an error in `a`, only the error is returned. Otherwise, all elements of `a` are successful, and are returned as wrapped array. - Log messages are concatenated independently of the success status.
+
+`getPayload(r)`: return the wrapped value (or fail)
