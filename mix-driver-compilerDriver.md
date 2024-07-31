@@ -271,7 +271,7 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
 
 `getStdlibProps(appstate, s)`: get the stdlib without code from the compiler.
 
-`publishStdlib(appstate, s)`: publish the code of the stdlib at a session-specific topic.
+`publishStdlib(appstate, s)`: publish the code of the stdlib at a session-specific topic. NB. It is currently not possible to pass a `pubConfig`. As a workaround, you can save the library to the db, and publish from there (`publishLibInDB`).
 
 `saveStdlib(appstate, s)`: save the lib including code into the db.
 
@@ -299,10 +299,10 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
   def saveExecutable : appstate -> session -> compiler.executableInDB
 ```
 
-`publishLibrary(appstate, s)`: publish the compiled code at a session-specific topic as library.
+`publishLibrary(appstate, s)`: publish the compiled code at a session-specific topic as library. NB. It is currently not possible to pass a `pubConfig`. As a workaround, you can save the library to the db, and publish from there (`publishLibInDB`).
 
 `saveLibrary(appstate, s)`: save the compiled code to the db as library.
 
-`publishExecutable(appstate, s)`: publish the compiled code at a session-specific topic as executable.
+`publishExecutable(appstate, s)`: publish the compiled code at a session-specific topic as executable. NB. It is currently not possible to pass a `pubConfig`. As a workaround, you can save the executable to the db, and publish from there (`publishExeInDB`).
 
 `saveExecutable(appstate, s)`: save the compiled code to the db as executable.
