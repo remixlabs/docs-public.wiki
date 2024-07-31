@@ -102,3 +102,9 @@
 
  - [_rmx_sessionAgent](mix-agent-sessionAgent)
 
+# Extra Core Library: `mixc/driver`
+
+ - [compilerLib](mix-driver-compilerLib)
+ - [compilerExe](mix-driver-compilerExe)
+ - [compilerDriver](mix-driver-compilerDriver)
+ - [compilerREPL](mix-driver-compilerREPL)
