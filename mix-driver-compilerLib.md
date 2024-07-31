@@ -132,3 +132,58 @@ module end
 `deleteByName(appstate, db, variant, name)`: delete all libraries with the given `name` and `variant` from the db.
 
 `deleteByNameExcept(appstate, lib)`: delete all libraries with name `lib.name` and variant `lib.variant` from the db, but leave the library `lib` out so that `lib` is the only surviving library.
+
+## Create stripped library
+```
+  def strip : compiler.library -> compiler.library
+```
+
+Returns the library with shrunk `header`. After that, the library can still be loaded into the VM, but the compiler is unable to process it. Stripped libraries can be a lot smaller!
+
+## Publish
+```
+  def publish : appstate -> compiler.library -> string ->
+                [binary, option(binary)] -> compiler.libraryAtTopic
+  def publishFromDB : appstate -> compiler.libraryInDB -> string -> compiler.libraryAtTopic
+```
+
+`publish(appstate, lib, topic, [code, dbgOpt])`: publishes `code` at `topic`, and if available, the debug blob at `topic + ".dbg"`.
+
+`publishFromDB(appstate, lib, topic)`: loads the code of the library from the db and publishes it at `topic`, and optionally also the debug blob.
+
+## Publish meta data
+```
+  def publishMeta : appstate -> compiler.libraryAtTopic -> string -> null
+  def restoreMeta : appstate -> string -> option(compiler.libraryAtTopic)
+```
+
+The "meta data" are the fields of the library without the blobs.
+
+`publishMeta(appstate, lib, topic)`: publishes the meta data of the library `lib` at `topic`.
+
+`restoreMeta(appstate, topic)`: fetches the meta data from `topic` and returns it.
+
+## Remove from topic
+```
+  def remove : appstate -> string -> bool -> null
+  def removeMeta : appstate -> string -> null
+```
+
+`remove(appstate, topic, haveDbg)`: removes the code `topic`, and if `haveDbg`, also the debug `topic + ".dbg"`
+
+`removeMeta(appstate, topic)`: removes the meta data at `topic`.
+
+## Dependency analysis
+```
+  def closureFor : (L -> compiler.library) -> map(L) -> array(compiler.libID) -> result(string, array(compiler.libID))
+  def closure : map(compiler.libraryInDB) -> array(compiler.libID) -> result(string, array(compiler.libID))
+```
+
+`closureFor(f, m, libs)`:
+`closure(m, libs)`:
+
+These functions put the `libs` into topological order so that if `lib1` is required by `lib2` the library `lib1` is positioned before `lib2` in the resulting array. Also, it is checked whether all required libraries are available in `libs`.
+
+The function `closure` takes a map `m` where the keys are the library IDs and the values `libraryInDB`.
+
+The function `closureFor` takes a map `m` with generalized values. It is sufficient when each element can be mapped to a `libraryInDB` by calling `f`.
