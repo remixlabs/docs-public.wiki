@@ -183,3 +183,67 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
 `resConcat(a)`: concatenates the results of an array `a`. If there is an error in `a`, only the error is returned. Otherwise, all elements of `a` are successful, and are returned as wrapped array. - Log messages are concatenated independently of the success status.
 
 `getPayload(r)`: return the wrapped value (or fail)
+
+## Sessions
+```
+  def createSessionRes : appstate -> config -> res(session)
+  def createSession : appstate -> config -> session
+  def destroySessionRes : appstate -> session -> res(null)
+  def destroySession : appstate -> session -> null
+  def preferLibrary : appstate -> session -> compiler.libraryInDB -> null
+```
+
+`createSession(appstate, config)` creates a new session and returns it. This involves scanning the database for libraries that are made visible in the session.
+
+`destroySession(appstate, s)` destroys session `s`.
+
+`preferLibrary(appstate, s, lib)`: Adds `lib` to the list of preferred libraries. If a library with the same ID as `lib` is needed, this version will be taken. Preferred libraries are only used by functions for which it is documented.
+
+## Configuration for publishing
+```
+  def pubConfig : session -> compiler.pubMode -> compiler.pubMode -> compiler.pubConfig
+  def getLibTopic : compiler.pubConfig -> string -> string -> [string, string]
+  def getExeTopic : compiler.pubConfig -> string -> db.recordID -> [string, string]
+  def getExeMetaTopic : compiler.pubConfig -> string -> string
+```
+
+`pubConfig(s, libMode, exeMode)`: creates a new configuration for session `s` where `libMode` is the mode for libraries, and `exeMode` is the mode for executables. The publish configuation is used for computing the topic path where libs and exes are published, as these paths are different for private and for shared binaries.
+
+`getLibTopic(pc, variant, lib_id)`: get the topic paths for code and meta data (of libraries). The topic path for meta data can be the empty string if meaningless.
+
+`getExeTopic(pc, variant, rmx_id)`: get the topic paths for code and meta data (of executables). The topic path for meta data can be the empty string if meaningless.
+
+`getExeMetaTopic(pc, dataTopic)`: get the topic path for meta data of executables, given the topic path for code is available. The result can be the empty string if meaningless.
+
+## Publish libs and exes
+```
+  def publishLibInDB : appstate -> compiler.pubConfig ->
+                       compiler.libraryInDB ->
+                       compiler.libraryAtTopic
+  def publishExeInDB : appstate -> compiler.pubConfig ->
+                       compiler.executableInDB ->
+                       compiler.executableAtTopic
+  def restoreSharedLibrary : appstate -> compiler.pubConfig -> string -> string ->
+                             option(compiler.libraryAtTopic)
+  def restoreSharedExecutable : appstate -> compiler.pubConfig -> string -> db.recordID ->
+                                option(compiler.executableAtTopic)
+  def publishRequiredLibsRes : appstate -> session -> compiler.pubConfig -> array(string) ->
+                               res(array(compiler.libraryAtTopic))
+  def publishRequiredLibs : appstate -> session -> compiler.pubConfig -> array(string) ->
+                            array(compiler.libraryAtTopic)
+```
+
+`publishLibInDB(appstate, pc, lib)`: publishes the library `lib` according to the configuration `pc`. 
+
+`publishExeInDB(appstate, pc, exe)`: publishes the executable `exe` according to the configuration `pc`. 
+
+`restoreSharedLibrary(appstate, pc, variant, lib_id)`: if `pc` selects shared storage for libraries, and a library is available at a shared place, the library will be restored.
+
+`restoreSharedExecutable(appstate, pc, variant, rmx_id)`: if `pc` selects shared storage for executable, and an executable is available at a shared place, the executable will be restored.
+
+`publishRequiredLibs(appstate, s, pc, req_lib_ids)`: The libraries identified by the IDs in `lib_ids` are published according to `pc`. The libraries are looked up in this order:
+ - first, it is checked whether the lib is a preferred library (see above)
+ - second, it is checked whether the lib was found in the db at session creation time
+ - third, the stdlib is, if needed, freshly obtained from the compiler
+
+
