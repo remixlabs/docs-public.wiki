@@ -30,6 +30,12 @@ Currently, this agent can only be executed client-side. There is nothing that ma
     * "" or omitted: do not run an executable
     * `AUTO`: the executable is searched in the db
     * the `_rmx_id` of the executable record
+ - `localAgentsConfig`: whether to use the agentAgent for executing agents on demand in sub VMs. Possible values:
+    * false: no agentAgent
+    * true: start a new agentAgent
+    * a string: the topic path where to find a running agentAgent
+ - `onInitEcho`: the `_rmx_echo` string to include in responses when the payload VM is initialized
+ - `noIntercept`: see Mix source code
 
 ## Output
  - `stdlibId` (string): the ID of the stdlib the compiler uses (only if the compiler is enabled)
