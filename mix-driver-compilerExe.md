@@ -91,6 +91,12 @@ module end
   def loadBlobs : compiler.executableInDB -> [binary, option(binary)]
 ```
 
+`get(db, app, variant, id)`: loads the executable record `id` from the db and returns it. The load is only successful if the executable has the passed `variant`. The `app` field of the executable is populated from the `app` parameter (NB. usually this is just set to the name of the database). On success, returns `some(exe)`, and `null` otherwise.
+
+`load(db, app, variant)`: loads the most recent executable record for `variant` from the db.
+
+`loadBlobs(exe)`: returns the code blob, and optionally the debug blob.
+
 ## Saving to db
 ```
   def save : appstate -> db.database -> compiler.executable ->
@@ -98,6 +104,10 @@ module end
   def saveBlobs : appstate -> db.database -> [binary, option(binary)] ->
                              [db.recordID, option(db.recordID)]
 ```
+
+`save(appstate, db, exe, [code, dbgOpt])`: Saves the executable `exe` in the `db`, accompanied with the `code` blob and optionally the passed debug blob (given as IDs).
+
+`saveBlobs(appstate, db, [code, dbgOpt])`: Saves the code and debug blobs and returns the IDs.
 
 ## Deleting from db
 ```
@@ -108,6 +118,14 @@ module end
   def deleteAllExcept : appstate -> compiler.executableInDB -> null
 ```
 
+`delete(appstate, exe)`: deletes exactly this executable from the db. This also includes the blobs.
+
+`deleteBlobs(appstate, db, [code, dbgOpt])`: deletes the code, and optionally also the debug blob.
+
+`deleteAll(appstate, db, variant)`: deletes all executables with the given `variant` from the db.
+
+`deleteAllExcept(appstate, exe)`: deletes all executables with the same variant as `exe` from the db, and leaves `exe` as-is so that this is the only executable.
+
 ## Publish
 ```
   def publish : appstate -> compiler.executable -> string ->
@@ -115,17 +133,30 @@ module end
   def publishFromDB : appstate -> compiler.executableInDB -> string -> compiler.executableAtTopic
 ```
 
+`publish(appstate, exe, topic, [code, dbgOpt])`: Publishes the `code` at `topic`, and optionally the debug blob at `topic + ".dbg"`.
+
+`publishFromDB(appstate, exe, topic)`: Loads the blobs from the database, and publishes the code at `topic`, and if a debug blob is available, also at `topic + ".dbg"`.
+
+
 ## Publish meta data
 ```
   def publishMeta : appstate -> compiler.executableAtTopic -> string -> null
   def restoreMeta : appstate -> string -> option(compiler.executableAtTopic)
 ```
 
+`publishMeta(appstate, exe, topic)`
+
+`restoreMeta(appstate, topic)`
+
 ## Remove topic
 ```
   def remove : appstate -> string -> bool -> null
   def removeMeta : appstate -> string -> null
 ```
+
+`remove(appstate, topic, haveDbg)`
+
+`removeMeta(appstate, topic)`
 
 ## Create executable from just libraries (relink)
 ```
