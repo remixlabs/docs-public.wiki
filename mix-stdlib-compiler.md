@@ -1,112 +1,134 @@
 # Standard library - `compiler`
 
-Since PR 1306.
-
-Note that so far all of the functions are available, even if the full Mix compiler is not part of the deployment (like on the mobile device). That's because these functions have been (re-)implemented in amp.
+Since PR 1306. Heavily changed in PR1831.
 
 ```
 module compiler
   type libID = string
   // <name>-<version>@<hash>
 
+  case pubKeep      // random topic
+  case pubAutoDel   // random topic with ".autodel" suffix (deleted by VM)
+  case pubShared    // predictable topic, no ".autodel"
+  type pubMode = pubKeep | pubAutoDel | pubShared
+
+  type pubConfig =
+    { libPubMode : pubMode,
+      exePubMode : pubMode,
+      privatePrefix : string,
+      sharedPrefix : string
+    }
+
+  type storedBinary =
+    { db: db.database,
+      _rmx_id: db.recordID,
+      dataRef: db.recordID
+    }
+
   type library =
-    { _rmx_id : db.recordID,
+    { name : string,
+      version : number,
+      hash : string,
+      app : string,
       id : libID,
-      name : string,
       requires : array(libID),
-      stdlib : libID,
+      stdlibId : libID,
+      variant : string,
+      header : string,
+      modules : array(string),
+      ruleHash : string
+    }
+
+  type libraryAtTopic =
+    { lib : library,
+      topic : string,
+      haveDbg : bool   // at topic + ".dbg"
+    }
+
+  type libraryInDB =
+    { lib : library,
+      stored : storedBinary,
+      storedDbg : option(storedBinary)
+    }
+
+  type executable =
+    { app : string,
+      requires : array(libID),
+      stdlibId : libID,
+      variant : string,
+      header : string,
+      override : string,
       modules : array(string)
     }
 
-  def libraryScan : db.database -> stream(library)
-  def libraryMap : db.database -> map(library)
-  def libraryClosure : map(library) -> array(libID) -> result(string, array(libID))
-
-  type createExeFromLibsOpts =
-    { deleteOtherExecutables: bool
+  type executableAtTopic =
+    { exe : executable,
+      topic : string,
+      haveDbg : bool
     }
 
-  def createExeFromLibs : appstate -> createExeFromLibsOpts -> db.database ->
-                          map(library) -> array(libID) ->
-                          result(string, db.recordID)
+  type executableInDB =
+    { exe : executable,
+      stored : storedBinary,
+      storedDbg : option(storedBinary)
+    }
+
+  type hdrReq =
+    { reqname:string, reqversion:number, reqhash:string }
+
+  type ondemandLib =
+    { odid: hdrReq,
+      odorigins: array(string),
+      odtriggers: array(string)
+    }
+    // differs from loader.odLib: odid is a record. This version is used
+    // in the header as stored in the database, and also in the header
+    // inside the code blob
+
+  type header =
+    { format: string,
+      isexe: bool,
+      abi: number,
+      requires: array(hdrReq),
+      version: number,
+      hash: string,
+      numsections: number,
+      numglobals: number,
+      ondemand: array(ondemandLib),
+      provides: data,           // compiler-internal field
+      //aliases: data,            // compiler-internal field
+      expglb: data,             // compiler-internal field
+      allmods: data             // compiler-internal field
+    }
+
+  type override =
+    { ondemand: array(ondemandLib)
+    }
+
+  case originLoaded
+  case originDatabase(string)
+  type origin = originLoaded | originDatabase
+
+  // Library ID
+  def formatLibID : string -> number -> string -> libID
+  def formatLibID_Req : hdrReq -> libID
+  def parseLibID : libID -> result(string, [ string, number, string ])
+  def parseLibID_Req : libID -> result(string, hdrReq)
+
+  // Stored Binaries
+  def mkStoredBinary : db.database -> db.record -> storedBinary
+  def storedIDs : storedBinary -> array(db.recordID)
+  def libStoredIDs : libraryInDB -> array(db.recordID)
+
+  // Origins
+  def parseOrigin : string -> option(origin)
+  def formatOrigin : origin -> string
+
+  // Blobs
+  def blobLoad : storedBinary -> binary
+  def blobSave : appstate -> db.database -> binary -> db.recordID
+
 module end
 ```
 
-## Scanning databases for libraries
-
-By calling `libraryScan(db)` or `libraryMap(db)` the referenced database is scanned for Mix libraries, and the available libraries are returned as stream or map, respectively. The map is keyed by the `id`.
-
-Example:
-```
-> compiler.libraryMap()
-$value : map(compiler.library)
-$value = 
-{ Constants-20220413145804@3da08a2f15c8260825148e9761912c8c: 
-    { _rmx_id: db.makeRef("PTO0hoijcdJO8rR1aE7Th358N2pb778f"),
-      id: "Constants-20220413145804@3da08a2f15c8260825148e9761912c8c",
-      modules: [ "Constants" ],
-      name: "Constants",
-      requires: [ "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" ],
-      stdlib: "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" },
-  Symbols-20220413145804@386430ba0eed3a5439d8e4ad5fabca68: 
-    { _rmx_id: db.makeRef("soXZ7lbXvXgk9WudB4zmTzxzxb6Hvegu"),
-      id: "Symbols-20220413145804@386430ba0eed3a5439d8e4ad5fabca68",
-      modules: [ "comp_Symbols_testcomp" ],
-      name: "Symbols",
-      requires: [ "Constants-20220413145804@3da08a2f15c8260825148e9761912c8c",
-                  "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" ],
-      stdlib: "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" },
-  gradient-20220413145804@7935e0d9626f83760806589a0403ce72: 
-    { _rmx_id: db.makeRef("kw0FOl9b8lQmLQcijRxeVxlnfjQccQv2"),
-      id: "gradient-20220413145804@7935e0d9626f83760806589a0403ce72",
-      modules: [ "gradient" ],
-      name: "gradient",
-      requires: [ "Constants-20220413145804@3da08a2f15c8260825148e9761912c8c",
-                  "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" ],
-      stdlib: "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" },
-  stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be: 
-    { _rmx_id: db.makeRef("oAqYbCgoeOCd3P1aTOjN3QWK6hmMNUFg"),
-      id: "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be",
-      modules: [ "$GLOBAL", "_rmx_debugShell", "agent", "array", "auth",
-                 "binary", "bool", "builder", "calendar", "cells",
-                 "circuitarray", "co", "color", "compiler", "container",
-                 "crypto", "currency", "db", "debugger", "dom", "domSym",
-                 "domUtil", "editorNode", "editorScreen", "editorTypes", "embed",
-                 "env", "http", "loader", "logging", "macro", "map", "memo",
-                 "messaging", "metrics", "number", "option", "passThrough",
-                 "passThroughDOM", "query", "random", "reflect",
-                 "reflectComponent", "regex", "registry", "result", "secrets",
-                 "set", "slateComponent", "slateDef", "slateDyn", "slateDynRun",
-                 "slateGen", "stream", "string", "testing", "track", "uniqArray",
-                 "upgrade", "util", "viewstack", "vm", "wasm", "websocket", "xml" ],
-      name: "stdlib",
-      requires: [  ],
-      stdlib: "stdlib-1@5c46f02b5fe2b8a3571e643e908eb0be" }
-  }
-```
-
-Keep in mind that there can be several versions of each library in the db.
-
-## Analyzing which libraries are required
-
-The function `libraryClosure(m, libs)` expands `libs` to the full list of libraries that need to be available to run `libs`. Of course, this full list also includes `libs`, but in addition to these any required libraries are also returned. The returned array is sorted so that upstream libraries come first.
-
-## Creating executables from libraries
-
-`createExeFromLibs(appstate, options, database, m, libs)`: This function creates a new executable in the database so that the libraries `libs` are included plus any required libraries. The executable is created as dynamically linked object which means that the libraries are only referenced from but not copied into the executable.
-
-`options`:
- - `deleteOtherExecutables`: if set to true, any other executables are deleted after the new executable could be created
-
-On success, the reference to the newly created executable is returned.
-
-Example:
-```
-> let m = compiler.libraryMap();
-  compiler.createExeFromLibs(appstate,
-      {deleteOtherExecutables:true}, null, m,
-      [ "gradient-20220413145804@7935e0d9626f83760806589a0403ce72" ])
-  |> result.get
-$value : db.recordID
-$value = db.makeRef("xTbVNtGQhjPZc67zAcWdByyeWR49uWlj")
-```
+This module mainly contains types that are needed for representing libraries and executables.
