@@ -93,3 +93,42 @@ module end
 `scanMap(db, app, variant)`: like `scanExt` but returns the libraries as a map. The keys are the library IDs.
 
 `scanIDByName(db, variant, name)`: returns the IDs of the db rows that store the library with `name` and `variant`. The rows of the code and debug blobs are also returned. There can be up to four elements in the returned stream.
+
+## Load from db
+```
+  def load : db.database -> string -> string -> compiler.libID -> option(compiler.libraryInDB)
+  def loadBlobs : compiler.libraryInDB -> [binary, option(binary)]
+```
+
+`load(db, app, variant, id)`: Loads the library with the libary ID `id` and the passed `variant`. If the library exists, `some(lib)` is returned, and `null` otherwise. The argument `app` populates the `app` field in the returned stream (NB. this is usually just set to the name of the `db`).
+
+`loadBlobs(lib)`: loads the code blob, and if existing, also the debug blob of the library.
+
+## Save to db
+```
+  def save : appstate -> db.database -> compiler.library ->
+             [db.recordID, option(db.recordID)] -> compiler.libraryInDB
+  def saveBlobs : appstate -> db.database -> [binary, option(binary)] ->
+                  [db.recordID, option(db.recordID)]
+```
+
+`save(appstate, db, lib, [code, dbgOpt])`: Saves the library `lib` along with the code blob in record `code` and optionally with the debug blob `dbgOpt` into the library `db`.
+
+`saveBlobs(appstate, db, [code, dbgOpt])`: Saves the actual binaries for `code` and `dbgOpt` and returns the record IDs.
+
+## Delete from db
+```
+  def delete : appstate -> compiler.libraryInDB -> null
+  def deleteBlobs : appstate -> db.database ->
+                    [db.recordID, option(db.recordID)] -> null
+  def deleteByName : appstate -> db.database -> string -> string -> null
+  def deleteByNameExcept : appstate -> compiler.libraryInDB -> null
+```
+
+`delete(appstate, lib)`: deletes this library (including the blobs). Note that only exactly the records referenced by `lib` are deleted and e.g. other versions/variants of the library are unaffected.
+
+`deleteBlobs(appstate, db, [code, dbgOpt])`: deletes only the given blobs.
+
+`deleteByName(appstate, db, variant, name)`: delete all libraries with the given `name` and `variant` from the db.
+
+`deleteByNameExcept(appstate, lib)`: delete all libraries with name `lib.name` and variant `lib.variant` from the db, but leave the library `lib` out so that `lib` is the only surviving library.
