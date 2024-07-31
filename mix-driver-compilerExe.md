@@ -169,3 +169,19 @@ module end
                           map(compiler.libraryInDB) -> array(compiler.libID) ->
                           result(string, compiler.executableInDB)
 ```
+
+`createExeFromLibs(appstate, options, database, app, variant, m, libs)`: This function creates a new executable in the database so that the libraries `libs` are included plus any required libraries. The executable is created as dynamically linked object which means that the libraries are only referenced from but not copied into the executable.
+
+`options`:
+ - `deleteOtherExecutables`: if set to true, any other executables are deleted after the new executable could be created
+
+On success, the reference to the newly created executable is returned.
+
+Example:
+```
+> let m = compilerLib.scanMap(db.mainDB, "myapp", "");
+  compilerExe.createExeFromLibs(appstate,
+      {deleteOtherExecutables:true}, db.mainDB, "myapp", "", m,
+      [ "gradient-20220413145804@7935e0d9626f83760806589a0403ce72" ])
+  |> result.get
+```
