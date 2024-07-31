@@ -98,8 +98,9 @@
  - [_rmx_error and _rmx_errorFallback](mix-screen-rmx-error)
  - [_rmx_init](mix-screen-rmx-init)
 
- ## Special agent
+# Extra Core Library: `mixc/agents`
 
+ - [_rmx_agentAgent](mix-agent-agentAgent)
  - [_rmx_sessionAgent](mix-agent-sessionAgent)
 
 # Extra Core Library: `mixc/driver`
