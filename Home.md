@@ -1,8 +1,8 @@
-# The Remix Platform
-
 [Remix devs: the internal wiki is [here](https://github.com/remixlabs/docs-internal/wiki).]
 
 This wiki is being migrated to a public Notion site: https://curious-turnover-84b.notion.site/Remix-Platform-User-Guide-3e247ff418a94194a8376371117c6bb2.
+
+# The Remix Platform
 
 Welcome to the Remix Labs central docs hub!
 
