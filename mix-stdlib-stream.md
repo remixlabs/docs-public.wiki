@@ -86,6 +86,10 @@ module stream
 module end
 ```
 
+## `dataStream`
+
+There is also the module `dataStream` which is identical to `stream` except that it is limited to `stream(data)`.
+
 ## Basics
 
 ```
