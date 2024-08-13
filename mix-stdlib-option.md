@@ -16,6 +16,10 @@ module option
 module end
 ```
 
+## `dataOption`
+
+There is also the module `dataOption` which is identical to `option` except that it is limited to `option(data)`.
+
 ## Basics
 
 The `option(T)` type is defined in global scope, and has the following two values:
