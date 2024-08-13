@@ -19,6 +19,10 @@ module result
 module end
 ```
 
+## `dataResult`
+
+There is also the module `dataResult` which is identical to `result` except that it is limited to `result(Err, data)`.
+
 ## Basics
 
 The `result(Err, T)` type is defined in global scope, and has the following two cases:
