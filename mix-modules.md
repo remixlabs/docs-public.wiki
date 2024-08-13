@@ -266,3 +266,26 @@ initializer {
 }
 ```
 in a singleton module.
+
+## Modules with type variables
+
+Since PR 1826.
+
+It is possible to declare type variables in the module head, like
+```
+module M[A]
+  def identity : A -> A
+  def identity(x) = x
+module end
+```
+The variable `A` (in `M[A]`) has no immediate effect - the functions inside the module are polymorphic as declared. However, it is now possible to substitute `A` by a concrete (monomorphic) type. For example, the import
+```
+import M[A=string]
+```
+replaces `A` by `string` in all def and cell signatures. The `identity` function is then limited to `string -> string` in this example.
+
+You can also derive a new module ("module alias") by giving a substitution:
+```
+module P = M[A=string]
+```
+Now. `P.identity` has signature `string -> string` while `M.identity` is still fully polymorphic.
