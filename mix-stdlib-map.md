@@ -53,6 +53,10 @@ module map
 module end
 ```
 
+## `dataMap`
+
+There is also the module `dataMap` which is identical to `map` except that it is limited to `map(data)`.
+
 ## Basics
 
 ```
