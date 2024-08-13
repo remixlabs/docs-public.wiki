@@ -1,6 +1,5 @@
 # Standard library - `array`
 
-The module (with extended types - `array(S)` is the array with element type `S`):
 ```
 module array
   // Basics:
@@ -91,6 +90,10 @@ module array
   def toStreamPairs : array(S) -> stream([number, S]) 
 module end
 ```
+
+## `dataArray`
+
+There is also the module `dataArray` which is identical to `array` except that it is limited to `array(data)`.
 
 ## Basics
 
