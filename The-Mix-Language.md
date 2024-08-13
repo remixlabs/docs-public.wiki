@@ -30,7 +30,7 @@
 
  - [Core stdlib](mix-stdlib)
  - [agent](mix-stdlib-agent)
- - [array](mix-stdlib-array)
+ - [array](mix-stdlib-array), also covering `dataArray`
  - [auth](mix-stdlib-auth)
  - [binary](mix-stdlib-binary)
  - [bitset](mix-stdlib-bitset)
@@ -56,14 +56,14 @@
  - [http](mix-stdlib-http)
  - [loader](mix-stdlib-loader)
  - [logging](mix-stdlib-logging)
- - [map](mix-stdlib-map)
+ - [map](mix-stdlib-map), also covering `dataMap`
  - [memo](mix-stdlib-memo)
  - [messaging/pubsub](mix-stdlib-messaging-pubsub)
  - [metrics](mix-stdlib-metrics)
  - [mime](mix-stdlib-mime)
  - [minidb](mix-stdlib-minidb)
  - [number](mix-stdlib-number)
- - [option](mix-stdlib-option)
+ - [option](mix-stdlib-option), also covering `dataOption`
  - [passThrough](mix-stdlib-passThrough)
  - [query](mix-stdlib-query)
  - [random](mix-stdlib-random)
@@ -72,14 +72,14 @@
  - [regex](mix-stdlib-regex)
  - [registry](mix-stdlib-registry)
  - [resource](mix-stdlib-resource)
- - [result](mix-stdlib-result)
+ - [result](mix-stdlib-result), also covering `dataResult`
  - [secrets](mix-stdlib-secrets)
  - [set](mix-stdlib-set)
  - [slateComponent](mix-stdlib-slateComponent)
  - [slateDef](mix-stdlib-slateDef)
  - [slateDyn](mix-stdlib-slateDyn)
  - [slateGen](mix-stdlib-slateGen)
- - [stream](mix-stdlib-stream)
+ - [stream](mix-stdlib-stream), also covering `dataStream`
  - [string](mix-stdlib-string)
  - [testing](mix-stdlib-testing)
  - [track](mix-stdlib-track)
