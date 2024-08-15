@@ -788,6 +788,18 @@ from Google the client gets an auth token and is redirected to a URL passed as a
 `"redirect"` query parameter, defaulting to `"remix://oauth-login"`. More
 [below](#Access-control)
 
+    GET /x/auth/{handler}/originalToken
+
+Exchange your amp token (this is an authenticated endpoint) for the captured
+3rd-party token from this auth flow. This assumes that the relevant auth plugin
+has `store_token` set. Typically this should be used for a browser runtime where
+a session would not otherwise have access to the original 3rd-party token via
+`secrets.getToken`. The result will look like `{"access_token": "deadbeef99"}`
+on success. Note that the plugin should generally be configured to include a
+refresh token ("offline access") so that the access token is not quickly stale.
+If a refresh token is available, the token will be refreshed if needed before
+returning.
+
     POST /x/token
 
 Get an amp token, either renewing an existing one, or anonymously, getting an
