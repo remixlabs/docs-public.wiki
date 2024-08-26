@@ -46,6 +46,7 @@ module calendar
   def parse : string -> t
   def parseResult : string -> result(string, t)
   def export : (t | t_time) -> data                          // since PR#769
+  def format : string -> (t | t_time) -> string              // public since #1856
 
   // Updaters
   def setDay : number -> t -> t
