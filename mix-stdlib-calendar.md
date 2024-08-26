@@ -244,9 +244,9 @@ The function `reprTimestamp(seconds, timezone)` creates a timestamp for a given 
   def year : t -> number
   def month : t -> number
   def day : t -> number
-  def hour : t_withTime -> number
-  def minute : t_withTime -> number
-  def second : t_withTime -> number
+  def hour : (t_withTime | t_time) -> number
+  def minute : (t_withTime | t_time) -> number
+  def second : (t_withTime | t_time) -> number
   def tzName : t_timestamp -> string
   def tzOffset : t_timestamp -> number
 ```
