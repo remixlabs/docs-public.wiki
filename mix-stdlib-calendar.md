@@ -263,7 +263,7 @@ These function simply project a certain property of the date value.
   def toDBString : t_timestamp -> string          // since PR#1284
   def parse : string -> t
   def parseResult : string -> result(string, t)
-  def export : t -> data                          // since PR#769
+  def export : (t | t_time) -> data                          // since PR#769
 ```
 
 The function `toDate` only picks up the date part of a date value (i.e. drops time and timezone if present).
@@ -284,6 +284,9 @@ The function `toString` prints the dates in ISO-8601 format, and `parse` parses 
 The function `toDBString` prints a timestamp in the same format as used by the database, i.e. in the UTC timezone. The milliseconds are set to zero.
 
 The function `export` returns an object with elements `year`, `month`, `day`, and optionally `hour`, `minute`, `second`, `tzOffset`, and `tzName`.
+
+The function `format` creates a date string, with the format specified by the first argument (string), which is specified by [strftime(3)](https://man7.org/linux/man-pages/man3/strftime.3.html).
+
 
 ## Updaters
 
