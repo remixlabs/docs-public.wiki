@@ -45,7 +45,7 @@ module calendar
   def toDBString : t_timestamp -> string          // since PR#1284
   def parse : string -> t
   def parseResult : string -> result(string, t)
-  def export : t -> data                          // since PR#769
+  def export : (t | t_time) -> data                          // since PR#769
 
   // Updaters
   def setDay : number -> t -> t
