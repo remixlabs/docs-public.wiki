@@ -8,6 +8,7 @@ module calendar
   type t_timestamp
   type t = t_date | t_dateTime | t_timestamp
   type t_withTime = t_dateTime | t_timestamp
+  type t_time
 
   case failIfBad
   case undefIfBad
