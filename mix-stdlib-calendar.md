@@ -26,6 +26,8 @@ module calendar
                        t_timestamp
   def importTimestamp : errorMode -> data -> t_timestamp
   def reprTimestamp : number -> string -> t_timestamp
+  def makeTime : number -> number -> number -> t_time
+  def importTime : data -> t_time
 
   // Projections
   def year : t -> number
@@ -47,23 +49,26 @@ module calendar
   def parseResult : string -> result(string, t)
   def export : (t | t_time) -> data                          // since PR#769
   def format : string -> (t | t_time) -> string              // public since #1856
+  def reprTime : t_time -> data
+  def toTime : t_withTime -> t_time
 
   // Updaters
   def setDay : number -> t -> t
   def setMonth : number -> t -> t
   def setYear : number -> t -> t
-  def setHour : number -> t_withTime -> t_withTime
-  def setMinute : number -> t_withTime -> t_withTime
-  def setSecond : number -> t_withTime -> t_withTime
+  def setHour : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def setMinute : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def setSecond : number -> (t_withTime | t_time) -> (t_withTime | t_time)
   def setTimezone : string -> t_timestamp -> t_timestamp
 
   // Addition
   def addDays : number -> t -> t
   def addMonths : number -> t -> t
   def addYears : number -> t -> t
-  def addHours : number -> t_withTime -> t_withTime
-  def addMinutes : number -> t_withTime -> t_withTime
-  def addSeconds : number -> t_withTime -> t_withTime
+  def addHours : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def addMinutes : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def addSeconds : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def addTimes : t_time -> t_time -> [t_time, bool]
 
   // Subtraction (since PR#1011)
   def subDays : number -> t -> t
@@ -72,14 +77,16 @@ module calendar
   def subHours : number -> t_withTime -> t_withTime
   def subMinutes : number -> t_withTime -> t_withTime
   def subSeconds : number -> t_withTime -> t_withTime
+  def subTimes : t_time -> t_time -> [t_time, bool] // since PR #1856
   
   // Time difference
   def diffDays : t -> t -> number
   def diffMonths : t -> t -> number
   def diffYears : t -> t -> number
-  def diffHours : t_withTime -> t_withTime -> number
-  def diffMinutes : t_withTime -> t_withTime -> number
-  def diffSeconds : t_withTime -> t_withTime -> number
+  def diffHours : (t_withTime | t_time) -> (t_withTime | t_time) -> number
+  def diffMinutes : (t_withTime | t_time) -> (t_withTime | t_time) -> number
+  def diffSeconds : (t_withTime | t_time) -> (t_withTime | t_time) -> number
+  def diffTimes : t_time -> t_time -> [t_time, bool]
 
   // Helper functions and derived properties
   def isLeapYear : number -> bool
@@ -197,12 +204,14 @@ Regarding timestamps, the comparison behaves as if the corresponding second sinc
                        t_timestamp
   def importTimestamp : errorMode -> data -> t_timestamp
   def reprTimestamp : number -> string -> t_timestamp
+  def makeTime : number -> number -> number -> t_time
 ```
 
-The `make` functions create date values from individual fields:
+The `make` functions create date / time values from individual fields:
  - `makeDate(emode, year, month, day)`
  - `makeDateTime(emode, year, month, day, hour, minute, second)`
  - `makeTimestamp(emode, year, month, day, hour, minute, second, tzOffset, tzName)`
+ - `makeTime(hour, minute, second)`
 
 **Note that `makeTimestamp` gives the `tzOffset`precedence over the `tzName` when interpreting the timestamp relative to a time zone. If you want to give the time zone by name only, do it this way:**
 
@@ -259,6 +268,7 @@ These function simply project a certain property of the date value.
   def toDate : t -> t_date
   def toDateTime : t_withTime -> t_dateTime
   def toTimestamp : string -> t -> t_timestamp    // since PR#769
+  def toTime : t_withTime -> t_time              // since PR #1856
   def toString : t -> string
   def toDBString : t_timestamp -> string          // since PR#1284
   def parse : string -> t
@@ -271,6 +281,8 @@ The function `toDate` only picks up the date part of a date value (i.e. drops ti
 The function `toDateTime` only picks up the date+time part of a date value (i.e. drops the timezone if present).
 
 The function `toTimestamp(tzName, t)` converts a date or dateTime to a timestamp. You need to also pass the designated time zone as string, e.g. `toTimestamp("Europe/Berlin", t)`.
+
+The function `toTime` converts from values of type `t_withTime` to a value of type `t_time`.
 
 The function `toString` prints the dates in ISO-8601 format, and `parse` parses such formats back:
  - For dates: `YYYY-MM-DD`
@@ -294,9 +306,9 @@ The function `format` creates a date string, with the format specified by the fi
   def setDay : number -> t -> t
   def setMonth : number -> t -> t
   def setYear : number -> t -> t
-  def setHour : number -> t_withTime -> t_withTime
-  def setMinute : number -> t_withTime -> t_withTime
-  def setSecond : number -> t_withTime -> t_withTime
+  def setHour : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def setMinute : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def setSecond : number -> (t_withTime | t_time) -> (t_withTime | t_time)
   def setTimezone : string -> t_timestamp -> t_timestamp
 ```
 
@@ -310,9 +322,10 @@ The function `setTimezone` sets the timezone name and adapts the timezone offset
   def addDays : number -> t -> t
   def addMonths : number -> t -> t
   def addYears : number -> t -> t
-  def addHours : number -> t_withTime -> t_withTime
-  def addMinutes : number -> t_withTime -> t_withTime
-  def addSeconds : number -> t_withTime -> t_withTime
+  def addHours : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def addMinutes : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def addSeconds : number -> (t_withTime | t_time) -> (t_withTime | t_time)
+  def addTimes : t_time -> t_time -> [t_time, bool]
 ```
 
 These functions add some amount to the given date value.
@@ -326,6 +339,7 @@ These functions add some amount to the given date value.
   def subHours : number -> t_withTime -> t_withTime
   def subMinutes : number -> t_withTime -> t_withTime
   def subSeconds : number -> t_withTime -> t_withTime
+  def subTimes : t_time -> t_time -> [t_time, bool] // since PR 1856
 ```
 
 These functions subtract some amount from the given date value. Note that this is the same as adding the negative amount.
@@ -336,9 +350,10 @@ These functions subtract some amount from the given date value. Note that this i
   def diffDays : t -> t -> number
   def diffMonths : t -> t -> number
   def diffYears : t -> t -> number
-  def diffHours : t_withTime -> t_withTime -> number
-  def diffMinutes : t_withTime -> t_withTime -> number
-  def diffSeconds : t_withTime -> t_withTime -> number
+  def diffHours : (t_withTime | t_time) -> (t_withTime | t_time) -> number
+  def diffMinutes : (t_withTime | t_time) -> (t_withTime | t_time) -> number
+  def diffSeconds : (t_withTime | t_time) -> (t_withTime | t_time) -> number
+  def diffTimes : t_time -> t_time -> [t_time, bool]
 ```
 
 Returns the difference in number of days/months/years/hours/minutes/seconds:
