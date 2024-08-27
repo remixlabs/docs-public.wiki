@@ -344,6 +344,8 @@ These functions add some amount to the given date value.
 
 These functions subtract some amount from the given date value. Note that this is the same as adding the negative amount.
 
+The returned value of `subTimes` has a boolean flag, which indicates that t1 > t2 (t1 later than t2, aka neg. res. of subtraction).
+
 ## Time difference
 
 ```
