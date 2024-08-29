@@ -226,7 +226,7 @@ Creates a copy of an app, with all history and deleted records by default.
 #### `export`
 
 Export an app as a ZIP file, including a possible filter as in `compact` and
-`copy`. Like `copy`, `export` includes all history by default.
+`copy`. Like `compact`, `export` excludes history by default.
 
 * `orig`: [required] name of source app
 * `pred`: query string to apply
