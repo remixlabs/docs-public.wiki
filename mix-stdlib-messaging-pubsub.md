@@ -28,6 +28,11 @@ module messaging
   def remoteAppTopic : {org:string, ws:string, app:string, key:string} -> topic
   def remoteUserTopic : {org:string, ws:string, app:string, user:string, key:string} -> topic
 
+  // cloud topics (since PR1860):
+  def cloudAppUserTopic : string -> topic
+  def cloudAppSharedTopic : string -> topic
+  def cloudAppPublicTopic : string -> topic
+
   // mounting remote orgs (since PR1351)
   def mountOrg : string -> map(data) -> null
 module end
@@ -224,3 +229,13 @@ The functions
  - `remoteAppTopic` and
  - `remoteUserTopic`
 can be used to construct topic paths for remote servers.
+
+## Cloud topics
+
+Cloud topics can only be published from cloud agents, and subscribed to in normal apps. Cloud topics are identified either by short topic path or the absolute topic path. Either path type can be used for publication, and only absolute cloud topic paths can be used for subscription. The stdlib module `messaging` provides the following functions to construct the short topic paths:
+
+- `cloudAppUserTopic`
+- `cloudAppSharedTopic`
+- `cloudAppPublicTopic`
+
+For more details about the topic types, please see the [documentation of the cloud agent server](https://www.notion.so/Cloud-Agent-Server-mixer-56920bbe1b4447a8b174c789f8dd0d20?pvs=4#53d735c1e039409a882aa3f4075c9825).
