@@ -32,6 +32,9 @@ module messaging
   def cloudAppUserTopic : string -> topic
   def cloudAppSharedTopic : string -> topic
   def cloudAppPublicTopic : string -> topic
+  def remoteCloudAppSharedTopic : {host:string, ws:string, app:string, key:string} -> topic
+  def remoteCloudAppPublicTopic : {host:string, ws:string, app:string, key:string} -> topic
+  def remoteCloudAppUserTopic : {host:string, ws:string, app:string, user:string, key:string} -> topic
 
   // mounting remote orgs (since PR1351)
   def mountOrg : string -> map(data) -> null
