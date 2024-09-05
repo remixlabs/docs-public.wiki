@@ -235,10 +235,24 @@ can be used to construct topic paths for remote servers.
 
 ## Cloud topics
 
-Cloud topics can only be published from cloud agents, and subscribed to in normal apps. Cloud topics are identified either by short topic path or the absolute topic path. Either path type can be used for publication, and only absolute cloud topic paths can be used for subscription. The stdlib module `messaging` provides the following functions to construct the short topic paths:
+Cloud topics can only be published from cloud agents, and subscribed to by normal apps (running on Amp or groovebox). Cloud topics are identified either by a short topic path or an absolute topic path. Either path type can be used for publication, and only absolute cloud topic paths can be used for subscription. For example, a cloud agent can publish to `$cloudAppUser/mytopic` and a client can receive the messages at `/cloud/<host>/ws/<ws>/app/<app>/user/<user>/mytopic`. The subscription is described in the [documentation of the Agent Server](https://www.notion.so/Cloud-Agent-Server-mixer-56920bbe1b4447a8b174c789f8dd0d20?pvs=4#53d735c1e039409a882aa3f4075c9825).
+
+The following cloud topics are supported:
+
+| Topic type | Topic scope | Authentification | Absolute path | Short path |
+|--|--|--|--|--|
+| App user topic | workspace/app/user | token must authenticate the given user | `/cloud/<host>/ws/<ws>/app/<app>/user/<user>/<path>` | `$cloudAppUser/<path>` |
+| App topic | workspace/app | token must authenticate some user | `/cloud/<host>/ws/<ws>/app/<app>/shared/application/<path>` | `$cloudAppShared/<path>` |
+| Public app topic | workspace/app | no authentication required | `/cloud/<host>/ws/<ws>/app/<app>/public/application/<path>` | `$cloudAppPublic/<path>` |
+
+The stdlib module `messaging` provides the following functions to construct short topic paths:
 
 - `cloudAppUserTopic`
 - `cloudAppSharedTopic`
 - `cloudAppPublicTopic`
 
-For more details about the topic types, please see the [documentation of the cloud agent server](https://www.notion.so/Cloud-Agent-Server-mixer-56920bbe1b4447a8b174c789f8dd0d20?pvs=4#53d735c1e039409a882aa3f4075c9825).
+and for absolute topic paths:
+
+- `remoteCloudAppSharedTopic`
+- `remoteCloudAppPublicTopic`
+- `remoteCloudAppUserTopic`
