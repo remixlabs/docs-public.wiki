@@ -11,6 +11,7 @@ module compilerDriver
       lib_version : number,
       lib_autoExpose : bool,
       lib_autoExport : bool,
+      exe_ignoreOnDemandLibs : bool,
       lang_exposeInternals : bool,
       lang_warnings : string,
       lang_infos : bool,
@@ -41,11 +42,20 @@ module compilerDriver
   def andThen : (S -> res(T)) -> res(S) -> res(T)
   def resMap : (S -> T) -> res(S) -> res(T)
   def resConcat : array(res(T)) -> res(array(T))
+  def anyway : (null -> res(T)) -> res(S) -> res(S)
+  def toResult : res(T) -> result(string, T)
   def getPayload : res(T) -> T
+
+  // Stdlib
+  def getStdlibId : appstate -> compiler.libID
 
   // Sessions
   def createSessionRes : appstate -> config -> res(session)
   def createSession : appstate -> config -> session
+  def createSessionWithLibsRes : appstate -> config ->
+                                 array(compiler.libraryInDB) -> res(session)
+  def createSessionWithLibs : appstate -> config ->
+                              array(compiler.libraryInDB) -> session
   def destroySessionRes : appstate -> session -> res(null)
   def destroySession : appstate -> session -> null
   def preferLibrary : appstate -> session -> compiler.libraryInDB -> null
