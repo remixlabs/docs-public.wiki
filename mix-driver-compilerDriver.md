@@ -124,6 +124,7 @@ module end
       lib_version : number,
       lib_autoExpose : bool,
       lib_autoExport : bool,
+      exe_ignoreOnDemandLibs : bool,
       lang_exposeInternals : bool,
       lang_warnings : string,
       lang_infos : bool,
@@ -150,6 +151,7 @@ The type `options` describes the compiler options:
  - `lib_name`, `lib_version`: the name and version of the library to create. If `lib_version == 0`, the version number is automatically picked.
  - `lib_autoExpose`: whether to expose any screens, agents, and components of the library. If true, the screens/agents/components of the library will be added to the list of visible modules (e.g. screens can be pushed to, agents can be called etc.). If false, this is not done, and it is the user's task to expose explicitly (e.g. via `loader.load`).
  - `lib_autoExport`: whether to export any defs and cells of the library. If true, all non-private defs and cells are visible and usable from outside. If false, none of the defs and cells are visible.
+ - `exe_ignoreOnDemandLibs`: if false, executables include a meaningful `ondemand` header gathered up from the code. If true, the `ondemand` header is empty.
  - `lang_warnings`: which warnings to emit
  - `lang_infos`: whether to emit messages which defs and cells have been defined
  - `link_static`: whether the executable will be statically linked
@@ -179,6 +181,8 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
   def andThen : (S -> res(T)) -> res(S) -> res(T)
   def resMap : (S -> T) -> res(S) -> res(T)
   def resConcat : array(res(T)) -> res(array(T))
+  def anyway : (null -> res(T)) -> res(S) -> res(S)
+  def toResult : res(T) -> result(string, T)
   def getPayload : res(T) -> T
 ```
 
@@ -192,18 +196,35 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
 
 `resConcat(a)`: concatenates the results of an array `a`. If there is an error in `a`, only the error is returned. Otherwise, all elements of `a` are successful, and are returned as wrapped array. - Log messages are concatenated independently of the success status.
 
+`anyway(f, r)`: calls `f()` no matter whether `r` is successful or erroneous, and returns `r`.
+
+`toResult(r)`: converts `r` into a `result` value (essentially dropping all logs etc.)
+
 `getPayload(r)`: return the wrapped value (or fail)
+
+## Stdlib
+```
+  def getStdlibId : appstate -> compiler.libID
+```
+
+`getStdlibId(appstate)` returns the ID of the stdlib as produced by the connected compiler.
 
 ## Sessions
 ```
   def createSessionRes : appstate -> config -> res(session)
   def createSession : appstate -> config -> session
+  def createSessionWithLibsRes : appstate -> config ->
+                                 array(compiler.libraryInDB) -> res(session)
+  def createSessionWithLibs : appstate -> config ->
+                              array(compiler.libraryInDB) -> session
   def destroySessionRes : appstate -> session -> res(null)
   def destroySession : appstate -> session -> null
   def preferLibrary : appstate -> session -> compiler.libraryInDB -> null
 ```
 
 `createSession(appstate, config)` creates a new session and returns it. This involves scanning the database for libraries that are made visible in the session.
+
+`createSession(appstate, config, libs)` also creates a new session. However, this function doesn't scan the database for libraries, and just makes the libraries passed in `libs` visible to the session.
 
 `destroySession(appstate, s)` destroys session `s`.
 
