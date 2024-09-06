@@ -34,11 +34,23 @@ module compilerLib
   //     storedDbg : option(storedBinary)
   //   }
 
+  // Modifications
+  def setPart : option(string) -> compiler.library -> compiler.library
+  def setPartDB : option(string) -> compiler.libraryInDB -> compiler.libraryInDB
+  def setRuleHash : string -> compiler.library -> compiler.library
+  def setRuleHashDB : string -> compiler.libraryInDB -> compiler.libraryInDB
+
   // Scanning the db
+  type scanFilter =
+    { part: option(string),
+      stdlibId: option(compiler.libID),
+      name: option(string)
+    }
+  def emptyScanFilter : scanFilter
   def scanExt : db.database -> string -> string -> (db.query -> db.query) -> stream(compiler.libraryInDB)
-  def scan : db.database -> string -> string -> stream(compiler.libraryInDB)
-  def scanMap : db.database -> string -> string -> map(compiler.libraryInDB)
-  def scanIDByName : db.database -> string -> string -> stream(db.recordID)
+  def scan : db.database -> string -> string -> scanFilter -> stream(compiler.libraryInDB)
+  def scanMap : db.database -> string -> string -> scanFilter -> map(compiler.libraryInDB)
+  def scanID : db.database -> string -> scanFilter -> stream(db.recordID)
 
   // Load from db
   def load : db.database -> string -> string -> compiler.libID -> option(compiler.libraryInDB)
@@ -54,7 +66,7 @@ module compilerLib
   def delete : appstate -> compiler.libraryInDB -> null
   def deleteBlobs : appstate -> db.database ->
                     [db.recordID, option(db.recordID)] -> null
-  def deleteByName : appstate -> db.database -> string -> string -> null
+  def deleteByFilter : appstate -> db.database -> string -> scanFilter -> null
   def deleteByNameExcept : appstate -> compiler.libraryInDB -> null
 
   // Create stripped library
@@ -79,22 +91,38 @@ module compilerLib
 module end
 ```
 
+## Modifications
+```
+  def setPart : option(string) -> compiler.library -> compiler.library
+  def setPartDB : option(string) -> compiler.libraryInDB -> compiler.libraryInDB
+  def setRuleHash : string -> compiler.library -> compiler.library
+  def setRuleHashDB : string -> compiler.libraryInDB -> compiler.libraryInDB
+```
+
 ## Scanning the db
 
 ```
+  type scanFilter =
+    { part: option(string),
+      stdlibId: option(compiler.libID),
+      name: option(string)
+    }
+  def emptyScanFilter : scanFilter
   def scanExt : db.database -> string -> string -> (db.query -> db.query) -> stream(compiler.libraryInDB)
-  def scan : db.database -> string -> string -> stream(compiler.libraryInDB)
-  def scanMap : db.database -> string -> string -> map(compiler.libraryInDB)
-  def scanIDByName : db.database -> string -> string -> stream(db.recordID)
+  def scan : db.database -> string -> string -> scanFilter -> stream(compiler.libraryInDB)
+  def scanMap : db.database -> string -> string -> scanFilter -> map(compiler.libraryInDB)
+  def scanID : db.database -> string -> scanFilter -> stream(db.recordID)
 ```
+
+The `scanFilter` allows it to restrict the returned results of the scan by additional filtering.
 
 `scanExt(db, app, variant, filter)`: scans the libraries in the database `db` that have the passed `variant`. The argument `app` populates the `app` field in the returned stream (NB. this is usually just set to the name of the `db`). The `filter` can be a `db.filter` that reduces the result set.
 
-`scan(db, app, variant)`: like `scanExt` without filter.
+`scan(db, app, variant, flt)`: like `scanExt` with `scanFilter`.
 
-`scanMap(db, app, variant)`: like `scanExt` but returns the libraries as a map. The keys are the library IDs.
+`scanMap(db, app, variant, flt)`: like `scanExt` but returns the libraries as a map. The keys are the library IDs.
 
-`scanIDByName(db, variant, name)`: returns the IDs of the db rows that store the library with `name` and `variant`. The rows of the code and debug blobs are also returned. There can be up to four elements in the returned stream.
+`scanID(db, variant, flt)`: returns the IDs of the db rows that store libraries for `variant` and that satisfy `flt`. The rows of the code and debug blobs are also returned. There can be up to four elements in the returned stream.
 
 ## Load from db
 ```
@@ -123,7 +151,7 @@ module end
   def delete : appstate -> compiler.libraryInDB -> null
   def deleteBlobs : appstate -> db.database ->
                     [db.recordID, option(db.recordID)] -> null
-  def deleteByName : appstate -> db.database -> string -> string -> null
+  def deleteByFilter : appstate -> db.database -> string -> scanFilter -> null
   def deleteByNameExcept : appstate -> compiler.libraryInDB -> null
 ```
 
@@ -131,7 +159,7 @@ module end
 
 `deleteBlobs(appstate, db, [code, dbgOpt])`: deletes only the given blobs.
 
-`deleteByName(appstate, db, variant, name)`: delete all libraries with the given `name` and `variant` from the db.
+`deleteByFilter(appstate, db, variant, flt)`: delete all libraries for `variant` from the db that also satisfy `flt`.
 
 `deleteByNameExcept(appstate, lib)`: delete all libraries with name `lib.name` and variant `lib.variant` from the db, but leave the library `lib` out so that `lib` is the only surviving library.
 
