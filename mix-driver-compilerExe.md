@@ -15,7 +15,10 @@ module compilerExe
   //     variant : string,
   //     header : string,
   //     override : string,
-  //     modules : array(string)
+  //     modules : array(string),
+  //     ruleHash: string,
+  //     part: option(string),
+  //     name: exeName
   //   }
   // 
   // type executableAtTopic =
@@ -29,6 +32,14 @@ module compilerExe
   //     stored : storedBinary,
   //     storedDbg : option(storedBinary)
   //   }
+
+  // Modifications
+  def setPart : option(string) -> compiler.executable -> compiler.executable
+  def setPartDB : option(string) -> compiler.executableInDB -> compiler.executableInDB
+  def setRuleHash : string -> compiler.executable -> compiler.executable
+  def setRuleHashDB : string -> compiler.executableInDB -> compiler.executableInDB
+  def setName : compiler.exeName -> compiler.executable -> compiler.executable
+  def setNameDB : compiler.exeName -> compiler.executableInDB -> compiler.executableInDB
 
   // Scanning the db
   type scanFilter =
@@ -81,6 +92,17 @@ module compilerExe
                           map(compiler.libraryInDB) -> array(compiler.libID) ->
                           result(string, compiler.executableInDB)
 module end
+```
+
+
+## Modifications
+```
+  def setPart : option(string) -> compiler.executable -> compiler.executable
+  def setPartDB : option(string) -> compiler.executableInDB -> compiler.executableInDB
+  def setRuleHash : string -> compiler.executable -> compiler.executable
+  def setRuleHashDB : string -> compiler.executableInDB -> compiler.executableInDB
+  def setName : compiler.exeName -> compiler.executable -> compiler.executable
+  def setNameDB : compiler.exeName -> compiler.executableInDB -> compiler.executableInDB
 ```
 
 ## Scanning the db
