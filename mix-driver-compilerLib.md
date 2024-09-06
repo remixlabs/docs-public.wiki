@@ -19,7 +19,8 @@ module compilerLib
   //     variant : string,
   //     header : string,
   //     modules : array(string),
-  //     ruleHash : string
+  //     ruleHash : string,
+  //     part : option(string)
   //   }
   // 
   // type libraryAtTopic =
