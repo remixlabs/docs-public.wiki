@@ -103,6 +103,10 @@ module compilerDriver
   def compileModulesRes : appstate -> session -> map(string) -> res(null)
   def compileModules : appstate -> session -> map(string) -> null
 
+  // Analyze Mix source code to get the list of imports:
+  def importsRes : appstate -> session -> map(string) -> res(map(array(string)))
+  def imports : appstate -> session -> map(string) -> map(array(string))
+
   // Requesting compiled code
   type libAuxProps =
     { ruleHash: string,
@@ -328,6 +332,15 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
 `compilePhrases(appstate, s, phrases)`: sends an array of Mix `phrases` to the session `s`.
 
 `compileModules(appstate, s, modules)`: sends a map of Mix `modules` to the session `s`.
+
+## Analyze Mix source code to get the list of imports
+```
+  def importsRes : appstate -> session -> map(string) -> res(map(array(string)))
+  def imports : appstate -> session -> map(string) -> map(array(string))
+```
+
+`imports(appstate, s, { mod1: text1, mod2: text2, ... }` parses the modules given by source code. Returns a map
+`{ mod1: [ import1, import2, ... ], mod2: [ import1, import2, ... ] }`.
 
 ## Requesting compiled code
 ```
