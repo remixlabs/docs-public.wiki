@@ -104,14 +104,25 @@ module compilerDriver
   def compileModules : appstate -> session -> map(string) -> null
 
   // Requesting compiled code
+  type libAuxProps =
+    { ruleHash: string,
+      part: option(string)
+    }
+  def emptyLibAuxProps : libAuxProps
+  type exeAuxProps =
+    { ruleHash: string,
+      part: option(string),
+      name: compiler.exeName
+    }
+  def emptyExeAuxProps : exeAuxProps
   def publishLibraryRes : appstate -> session -> res(compiler.libraryAtTopic)
   def publishLibrary : appstate -> session -> compiler.libraryAtTopic
-  def saveLibraryRes : appstate -> session -> res(compiler.libraryInDB)
-  def saveLibrary : appstate -> session -> compiler.libraryInDB
+  def saveLibraryRes : appstate -> session -> libAuxProps -> res(compiler.libraryInDB)
+  def saveLibrary : appstate -> session -> libAuxProps -> compiler.libraryInDB
   def publishExecutableRes : appstate -> session -> res(compiler.executableAtTopic)
   def publishExecutable : appstate -> session -> compiler.executableAtTopic
-  def saveExecutableRes : appstate -> session -> res(compiler.executableInDB)
-  def saveExecutable : appstate -> session -> compiler.executableInDB
+  def saveExecutableRes : appstate -> session -> exeAuxProps -> res(compiler.executableInDB)
+  def saveExecutable : appstate -> session -> exeAuxProps -> compiler.executableInDB
 
 module end
 ```
@@ -320,20 +331,33 @@ The type `res(T)` is a special `result`-like type wrapping values of type `T`. E
 
 ## Requesting compiled code
 ```
+  type libAuxProps =
+    { ruleHash: string,
+      part: option(string)
+    }
+  def emptyLibAuxProps : libAuxProps
+  type exeAuxProps =
+    { ruleHash: string,
+      part: option(string),
+      name: compiler.exeName
+    }
+  def emptyExeAuxProps : exeAuxProps
   def publishLibraryRes : appstate -> session -> res(compiler.libraryAtTopic)
   def publishLibrary : appstate -> session -> compiler.libraryAtTopic
-  def saveLibraryRes : appstate -> session -> res(compiler.libraryInDB)
-  def saveLibrary : appstate -> session -> compiler.libraryInDB
+  def saveLibraryRes : appstate -> session -> libAuxProps -> res(compiler.libraryInDB)
+  def saveLibrary : appstate -> session -> libAuxProps -> compiler.libraryInDB
   def publishExecutableRes : appstate -> session -> res(compiler.executableAtTopic)
   def publishExecutable : appstate -> session -> compiler.executableAtTopic
-  def saveExecutableRes : appstate -> session -> res(compiler.executableInDB)
-  def saveExecutable : appstate -> session -> compiler.executableInDB
+  def saveExecutableRes : appstate -> session -> exeAuxProps -> res(compiler.executableInDB)
+  def saveExecutable : appstate -> session -> exeAuxProps -> compiler.executableInDB
 ```
+
+The type `libAuxProps` describes additional properties to set in libraries when saving to the db. Similarly, `exeAuxProps` are additional properties for executables.
 
 `publishLibrary(appstate, s)`: publish the compiled code at a session-specific topic as library. NB. It is currently not possible to pass a `pubConfig`. As a workaround, you can save the library to the db, and publish from there (`publishLibInDB`).
 
-`saveLibrary(appstate, s)`: save the compiled code to the db as library.
+`saveLibrary(appstate, s, aux)`: save the compiled code to the db as library.
 
 `publishExecutable(appstate, s)`: publish the compiled code at a session-specific topic as executable. NB. It is currently not possible to pass a `pubConfig`. As a workaround, you can save the executable to the db, and publish from there (`publishExeInDB`).
 
-`saveExecutable(appstate, s)`: save the compiled code to the db as executable.
+`saveExecutable(appstate, s, aux)`: save the compiled code to the db as executable.
