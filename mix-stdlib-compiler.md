@@ -1,6 +1,6 @@
 # Standard library - `compiler`
 
-Since PR 1306. Heavily changed in PR1831.
+Since PR 1306. Heavily changed in PR1831. Again changed in PR1869.
 
 ```
 module compiler
@@ -36,7 +36,8 @@ module compiler
       variant : string,
       header : string,
       modules : array(string),
-      ruleHash : string
+      ruleHash : string,
+      part: option(string)   // added in PR1869
     }
 
   type libraryAtTopic =
@@ -51,6 +52,13 @@ module compiler
       storedDbg : option(storedBinary)
     }
 
+  case mainExe
+  case standaloneExe(string)     // arg: the linked library
+  type exeName = mainExe | standaloneExe
+  // new in PR1869
+
+  def exeKey : exeName -> string   // new in PR1869
+
   type executable =
     { app : string,
       requires : array(libID),
@@ -58,7 +66,10 @@ module compiler
       variant : string,
       header : string,
       override : string,
-      modules : array(string)
+      modules : array(string),
+      ruleHash: string,        // new in PR1869
+      part: option(string),    // new in PR1869
+      name: exeName            // new in PR1869
     }
 
   type executableAtTopic =
