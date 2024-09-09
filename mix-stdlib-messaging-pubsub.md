@@ -11,6 +11,7 @@ module messaging
   def sessionTopic : string -> topic
   def viewTopic : string -> topic
   def mixEvTopic : string -> topic
+  def topicByName: string -> string -> topic
 
   // sending and receiving
   def set : appstate -> topic -> data -> null         // since PR#761
@@ -239,11 +240,11 @@ Cloud topics can only be published from cloud agents, and subscribed to by norma
 
 The following cloud topics are supported:
 
-| Topic type | Topic scope | Authentification | Absolute path | Short path |
-|--|--|--|--|--|
-| App user topic | workspace/app/user | token must authenticate the given user | `/cloud/<host>/ws/<ws>/app/<app>/user/<user>/<path>` | `$cloudAppUser/<path>` |
-| App topic | workspace/app | token must authenticate some user | `/cloud/<host>/ws/<ws>/app/<app>/shared/application/<path>` | `$cloudAppShared/<path>` |
-| Public app topic | workspace/app | no authentication required | `/cloud/<host>/ws/<ws>/app/<app>/public/application/<path>` | `$cloudAppPublic/<path>` |
+| Topic type | Topic scope | Authentification | topicByName argument | Absolute path | Short path |
+|--|--|--|--|--|--|
+| App user topic | workspace/app/user | token must authenticate the given user | `"cloudAppUserTopic"` | `/cloud/<host>/ws/<ws>/app/<app>/user/<user>/<path>` | `$cloudAppUser/<path>` |
+| App topic | workspace/app | token must authenticate some user | `"cloudAppSharedTopic"` |  `/cloud/<host>/ws/<ws>/app/<app>/shared/application/<path>` | `$cloudAppShared/<path>` |
+| Public app topic | workspace/app | no authentication required | `"cloudAppPublic"` | `/cloud/<host>/ws/<ws>/app/<app>/public/application/<path>` | `$cloudAppPublic/<path>` |
 
 The stdlib module `messaging` provides the following functions to construct short topic paths:
 
