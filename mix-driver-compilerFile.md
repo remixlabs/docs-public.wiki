@@ -62,6 +62,10 @@ module end
     }
 ```
 
+The type `file` corresponds to what is stored in the database. In particular, it also includes derived fields like `imports`.
+
+The type `fileContent` is the core content.
+
 ## Modifications
 ```
   def setPart : string -> file -> file
@@ -88,3 +92,5 @@ module end
 ```
   def make : appstate -> compilerDriver.session -> fileContent -> result(string, file)
 ```
+
+`make(appstate, s, fc)` creates a full `file` from just `fileContent`. For computing `imports`, the function needs the compiler, which is made accessible via the passed session.
