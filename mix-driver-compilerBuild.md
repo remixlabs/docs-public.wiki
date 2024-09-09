@@ -168,6 +168,8 @@ let req =
 
 `execOn(appstate, req, prog)`: continues the request for `req`. The so-far available results are in `prog`, which is extended by any newly available results and returned. The `bool` flag says whether the execution was completely successful.
 
+In any way the `buildProgress` output describes which parts of the build were successful, and which ran into errors. If successful, the newly created libraries and executables replace the older binaries, if any, in the database, i.e. the older binaries are deleted. If not completely successful, any new libraries and executables in the database are deleted, so that the older versions of these are kept in place.
+
 `execute(appstate, req)`: same as `exeOn(appstate, req, emptyProgress)`.
 
 `execEmbedImports(appstate, req, searchBase)`: This is a special build function that can link dynamically imported libraries into the executable. The imported libraries are searched in the database `searchBase` plus its siblings (i.e. databases of the same kind with different names). The generated code is put, however, into `req.database` as usual.
