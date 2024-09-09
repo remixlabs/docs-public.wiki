@@ -247,9 +247,9 @@ The following cloud topics are supported:
 
 The stdlib module `messaging` provides the following functions to construct short topic paths:
 
-- `cloudAppUserTopic`
-- `cloudAppSharedTopic`
-- `cloudAppPublicTopic`
+- `messaging.cloudAppUserTopic(topic)`
+- `messaging.cloudAppSharedTopic(topic)`
+- `messaging.cloudAppPublicTopic(topic)`
 
 and for absolute topic paths:
 
