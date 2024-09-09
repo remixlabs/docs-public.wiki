@@ -105,7 +105,11 @@
 
 # Extra Core Library: `mixc/driver`
 
- - [compilerLib](mix-driver-compilerLib)
- - [compilerExe](mix-driver-compilerExe)
+ - [compilerBuild](mix-driver-compilerBuild)
+ - [compilerClean](mix-driver-compilerClean)
  - [compilerDriver](mix-driver-compilerDriver)
+ - [compilerExe](mix-driver-compilerExe)
+ - [compilerFile](mix-driver-compilerFile)
+ - [compilerLib](mix-driver-compilerLib)
  - [compilerREPL](mix-driver-compilerREPL)
+ - [compilerRule](mix-driver-compilerRule)
