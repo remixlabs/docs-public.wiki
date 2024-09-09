@@ -246,13 +246,13 @@ The following cloud topics are supported:
 | App topic | workspace/app | token must authenticate some user | `"cloudAppSharedTopic"` |  `/cloud/<host>/ws/<ws>/app/<app>/shared/application/<path>` | `$cloudAppShared/<path>` |
 | Public app topic | workspace/app | no authentication required | `"cloudAppPublic"` | `/cloud/<host>/ws/<ws>/app/<app>/public/application/<path>` | `$cloudAppPublic/<path>` |
 
-The stdlib module `messaging` provides the following functions to construct short topic paths:
+The stdlib module `messaging` provides the following functions to construct short topic paths (for publishing, but you can also use `topicByname`):
 
 - `messaging.cloudAppUserTopic(topic)`
 - `messaging.cloudAppSharedTopic(topic)`
 - `messaging.cloudAppPublicTopic(topic)`
 
-and for absolute topic paths:
+and for subscribing use absolute topic paths:
 
 - `messaging.remoteCloudAppSharedTopic`
 - `messaging.remoteCloudAppPublicTopic`
