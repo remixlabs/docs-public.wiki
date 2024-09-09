@@ -177,3 +177,5 @@ Embedding works only if:
  - the request must be to build a non-static main executable
    * support for static executables might be added later
    * if standalone executables are also requested, dynamic imports are **not** resolved for these
+
+The import libraries are freshly compiled, so that any incompatibilities regarding the stdlib do not matter.
