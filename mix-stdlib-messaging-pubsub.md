@@ -254,6 +254,6 @@ The stdlib module `messaging` provides the following functions to construct shor
 
 and for subscribing use absolute topic paths:
 
+- `messaging.remoteCloudAppUserTopic`
 - `messaging.remoteCloudAppSharedTopic`
 - `messaging.remoteCloudAppPublicTopic`
-- `messaging.remoteCloudAppUserTopic`
