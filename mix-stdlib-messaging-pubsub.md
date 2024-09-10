@@ -15,7 +15,6 @@ module messaging
 
   // sending and receiving
   def set : appstate -> topic -> data -> null         // since PR#761
-  // def publish : appstate -> topic -> data -> null  // until PR#761
   def get : topic -> data
   def send : appstate -> topic -> data -> null        // since PR#761
   def subscribe : topic -> data -> co.subscription(data)
