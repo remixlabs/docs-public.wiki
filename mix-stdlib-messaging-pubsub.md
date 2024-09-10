@@ -48,13 +48,16 @@ module end
 
 ## Topics
 
-There is a central messaging system in Mix. Messages are categorized by topics:
+There is a central messaging system in Mix. Messages are categorized by topics (nad referred to in the builder using these constants):
  - A *view topic* is visible in the current screen
- - A *session topic* is visible in the current session
+ - `"sessionTopic"`: A *session topic* is visible in the current session
  - An *app topic* is visible in any session of the current app
  - A *user topic* is visible by the sessions of the current user and the current app
  - A *workspace-user topic* is visible by the current user in all apps of the workspace
  - A *workspace topic* is visible by all authenticated users in all apps of the workspace
+ - `"cloudAppUserTopic"`
+ - `"cloudAppSharedTopic"`
+ - `"cloudAppPublicTopic"`
  
 Most of the topics are managed by the broker, which can be contacted by any session of any app in the current workspace. There is an access control system inside the broker, so that e.g. if a topic is limited to the current user only sessions owned by this user can access the topic. Only view topics are managed locally outside the broker.
 
