@@ -1,5 +1,3 @@
 # Screen `_rmx_debugShell`
 
-(Since PR 1160.)
-
-This screen does nothing, and should not be used in user projects. The only purpose is to start a debug session (e.g. for test automation).
+Moved to https://www.notion.so/The-Mix-Programming-Language-259ede6504e34505982dde5dc4b63d10.
