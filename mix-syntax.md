@@ -355,6 +355,12 @@ def f(x) = "" + x
 ```
 A signature does not only assure the types, but also the generality of the typing in case that there are variables.
 
+Since PR#1885 it is also possible to declare argument types and result type of
+a function together with the function definition:
+```
+def f (x:number, msg: string) : string = msg + x
+```
+
 ### Recursive definitions
 
 Normally, you cannot recursively call the function you define. However, if there is a declaration prior to the definition, such calls are possible:
