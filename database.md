@@ -1,3 +1,3 @@
 # The Remix database
 
-TODO: an overview of the Remix database, an append-only, schemaless document store. Available in Mix via the [db](mix-stdlib-db) module.
+Moved to https://www.notion.so/Remix-Database-1061d464528f80248ae6cfe395ee6a9c.
